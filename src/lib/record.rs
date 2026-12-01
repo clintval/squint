@@ -3,6 +3,8 @@
 //! BAM and CRAM records are converted to SAM text by noodles first, so every
 //! input format, including headerless SAM, ends up in this one model.
 
+use std::collections::HashMap;
+
 use anyhow::{Context, Result, bail};
 
 /// One CIGAR operation.
@@ -371,14 +373,34 @@ impl Record {
         let Some(md) = self.field("MD") else {
             return self.sequence_mismatches();
         };
-        let reference_offsets = md_mismatch_offsets(&md.value);
+        self.md_mismatches(&md.value)
+            .into_iter()
+            .map(|(pos, base, _)| (pos, base))
+            .collect()
+    }
+
+    /// The reference base under each mismatch, which only MD records.
+    pub fn mismatch_references(&self) -> HashMap<u64, u8> {
+        self.field("MD")
+            .map(|md| {
+                self.md_mismatches(&md.value)
+                    .into_iter()
+                    .map(|(pos, _, reference)| (pos, reference))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Each MD mismatch as its reference position, read base and reference base.
+    fn md_mismatches(&self, md: &str) -> Vec<(u64, u8, u8)> {
+        let reference_offsets = md_mismatch_offsets(md);
         let mut out = Vec::with_capacity(reference_offsets.len());
         let mut wanted = reference_offsets.into_iter().peekable();
         let (mut aligned_ref, mut ref_pos, mut query) = (0u64, self.pos, 0usize);
         for &(n, op) in &self.cigar {
             let n = u64::from(n);
             if op.is_aligned() {
-                while let Some(&offset) = wanted.peek() {
+                while let Some(&(offset, reference)) = wanted.peek() {
                     if offset >= aligned_ref + n {
                         break;
                     }
@@ -388,7 +410,7 @@ impl Record {
                         .get(query + usize::try_from(i).unwrap_or(usize::MAX))
                         .copied()
                         .unwrap_or(b'N');
-                    out.push((ref_pos + i, base));
+                    out.push((ref_pos + i, base, reference));
                     wanted.next();
                 }
             }
@@ -430,7 +452,7 @@ impl Record {
 }
 
 /// Offsets of mismatched bases along the MD string's reference walk, deletions included.
-fn md_mismatch_offsets(md: &str) -> Vec<u64> {
+fn md_mismatch_offsets(md: &str) -> Vec<(u64, u8)> {
     let (mut offset, mut number, mut deleted) = (0u64, 0u64, false);
     let mut out = Vec::new();
     for byte in md.bytes() {
@@ -448,7 +470,7 @@ fn md_mismatch_offsets(md: &str) -> Vec<u64> {
                 offset += number;
                 number = 0;
                 if !deleted {
-                    out.push(offset);
+                    out.push((offset, byte.to_ascii_uppercase()));
                 }
                 offset += 1;
             }
@@ -490,8 +512,8 @@ mod tests {
 
     #[test]
     fn md_deletions_are_not_mismatches() {
-        assert_eq!(md_mismatch_offsets("70^GT50G29"), vec![122]);
-        assert_eq!(md_mismatch_offsets("0A10"), vec![0]);
+        assert_eq!(md_mismatch_offsets("70^GT50G29"), vec![(122, b'G')]);
+        assert_eq!(md_mismatch_offsets("0A10"), vec![(0, b'A')]);
     }
 
     #[test]

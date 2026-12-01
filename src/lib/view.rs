@@ -19,8 +19,8 @@ use crate::record::{Kind, Mate, Op, Record, flags};
 use crate::template::{Orientation, Template};
 use crate::values::{self, Spans};
 
-const GUTTER: usize = 9;
-const RIGHT: usize = 9;
+pub(crate) const GUTTER: usize = 9;
+pub(crate) const RIGHT: usize = 9;
 
 /// Which tags to show.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -105,7 +105,7 @@ impl Options {
     }
 }
 
-fn signed(n: u64) -> i64 {
+pub(crate) fn signed(n: u64) -> i64 {
     i64::try_from(n).unwrap_or(i64::MAX)
 }
 
@@ -160,48 +160,17 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     }
 
     divider(&mut cv, "records");
-
-    let trial = |r: &Record, detail: Detail, columns: Columns| {
-        record_row(
-            &mut Canvas::new(width),
-            r,
-            color,
-            width,
-            None,
-            detail,
-            columns,
-        )
-    };
-    let columns = Columns {
-        nm: t
-            .records
-            .iter()
-            .map(|r| trial(r, DETAILS[0], Columns::default()).cigar_end + 3)
-            .max()
-            .unwrap_or(0),
-    };
-    // Novoalign's AS is a penalty, lower being better, so a meter would mislead.
-    let penalty = opts.programs.iter().any(|p| p == "novoalign");
-    let allowed: Vec<Detail> = DETAILS
-        .into_iter()
-        .filter(|d| !(penalty && d.bar))
-        .collect();
-    // When flags wrap whatever the detail, keep the richest scores that still fit the row.
-    let detail = allowed
+    let rows: Vec<Row> = t
+        .records
         .iter()
-        .copied()
-        .find(|&d| t.records.iter().all(|r| !trial(r, d, columns).wrapped))
-        .or_else(|| {
-            allowed.iter().copied().find(|&d| {
-                t.records
-                    .iter()
-                    .all(|r| trial(r, d, columns).scores_end <= width.saturating_sub(2))
-            })
+        .map(|r| Row {
+            record: r,
+            color,
+            label: record_label(r),
+            heading: None,
         })
-        .unwrap_or(DETAILS[DETAILS.len() - 1]);
-    for r in &t.records {
-        record_row(&mut cv, r, color, width, opts.igv.as_ref(), detail, columns);
-    }
+        .collect();
+    record_rows(&mut cv, &rows, opts);
 
     let problems = checks::check(t, &opts.lengths);
     problem_rows(&mut cv, &problems);
@@ -210,7 +179,8 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     let tags = opts.shown_tags(&shown);
     if !tags.is_empty() {
         divider(&mut cv, "tags");
-        tag_matrix(&mut cv, &shown, &tags, opts, color);
+        let labels: Vec<String> = shown.iter().map(|r| record_label(r)).collect();
+        tag_matrix(&mut cv, &shown, &labels, &tags, opts, color);
     }
     let bottom = cv.row();
     frame(
@@ -361,7 +331,7 @@ pub fn summary(t: &Template, orientation: Orientation) -> Spans {
     out
 }
 
-fn axis(cv: &mut Canvas, panels: &[Panel], label_row: usize, axis_row: usize) {
+pub(crate) fn axis(cv: &mut Canvas, panels: &[Panel], label_row: usize, axis_row: usize) {
     let gray = faint();
     for (i, p) in panels.iter().enumerate() {
         let (chip, chip_style) = contig_chip(&p.contig);
@@ -662,10 +632,10 @@ fn junctions(cv: &mut Canvas, members: &[&Placed], panels: &[Panel], color: Colo
     }
 }
 
-type Cells = BTreeMap<usize, (u8, String, Style)>;
+pub(crate) type Cells = BTreeMap<usize, (u8, String, Style)>;
 
 /// The symbol in each column of one alignment's lane, with drawing priorities.
-fn glyphs(p: &Placed, panel: &Panel, color: Color) -> Cells {
+pub(crate) fn glyphs(p: &Placed, panel: &Panel, color: Color) -> Cells {
     let record = p.record;
     let secondary = record.kind() == Kind::Secondary;
     let base = if record.kind() == Kind::Primary {
@@ -927,22 +897,70 @@ const DETAILS: [Detail; 3] = [
     },
 ];
 
+/// One record row to draw, with an optional heading row above it.
+pub(crate) struct Row<'a> {
+    pub record: &'a Record,
+    pub color: Color,
+    pub label: String,
+    pub heading: Option<Spans>,
+}
+
+/// Record rows that share NM and AS columns and one level of detail.
+pub(crate) fn record_rows(cv: &mut Canvas, rows: &[Row], opts: &Options) {
+    let width = cv.width();
+    let trial = |row: &Row, detail: Detail, columns: Columns| {
+        record_row(&mut Canvas::new(width), row, width, None, detail, columns)
+    };
+    let columns = Columns {
+        nm: rows
+            .iter()
+            .map(|row| trial(row, DETAILS[0], Columns::default()).cigar_end + 3)
+            .max()
+            .unwrap_or(0),
+    };
+    // Novoalign's AS is a penalty, lower being better, so a meter would mislead.
+    let penalty = opts.programs.iter().any(|p| p == "novoalign");
+    let allowed: Vec<Detail> = DETAILS
+        .into_iter()
+        .filter(|d| !(penalty && d.bar))
+        .collect();
+    // When flags wrap whatever the detail, keep the richest scores that still fit the row.
+    let detail = allowed
+        .iter()
+        .copied()
+        .find(|&d| rows.iter().all(|row| !trial(row, d, columns).wrapped))
+        .or_else(|| {
+            allowed.iter().copied().find(|&d| {
+                rows.iter()
+                    .all(|row| trial(row, d, columns).scores_end <= width.saturating_sub(2))
+            })
+        })
+        .unwrap_or(DETAILS[DETAILS.len() - 1]);
+    for row in rows {
+        if let Some(heading) = &row.heading {
+            let y = cv.row();
+            spans(cv, y, 2, heading);
+        }
+        record_row(cv, row, width, opts.igv.as_ref(), detail, columns);
+    }
+}
+
 /// Draw one record's row.
 fn record_row(
     cv: &mut Canvas,
-    r: &Record,
-    color: Color,
+    row: &Row,
     width: usize,
     igv: Option<&Igv>,
     detail: Detail,
     columns: Columns,
 ) -> Fit {
+    let (r, color) = (row.record, row.color);
     let y = cv.row();
     let secondary = r.kind() == Kind::Secondary;
     cv.put(
         y,
         2,
-        &record_label(r),
+        &row.label,
         if secondary { dim(bold()) } else { bold() },
     );
     let arrow_color = if secondary { Color::DarkGray } else { color };
@@ -1105,7 +1123,14 @@ pub fn group_name(cv: &mut Canvas, y: usize, group: Group) {
 }
 
 /// Tag values with a column per record, wrapped into blocks when the records do not fit side by side.
-fn tag_matrix(cv: &mut Canvas, records: &[&Record], tags: &[String], opts: &Options, color: Color) {
+pub(crate) fn tag_matrix(
+    cv: &mut Canvas,
+    records: &[&Record],
+    labels: &[String],
+    tags: &[String],
+    opts: &Options,
+    color: Color,
+) {
     const MIN_COLUMN: usize = 16;
     let width = cv.width();
     let x0 = 36;
@@ -1114,7 +1139,6 @@ fn tag_matrix(cv: &mut Canvas, records: &[&Record], tags: &[String], opts: &Opti
     let blocks = records.len().div_ceil(per_block);
     let per_block = records.len().div_ceil(blocks.max(1)).max(1);
     let colw = (room / per_block).max(8);
-    let labels: Vec<String> = records.iter().map(|r| record_label(r)).collect();
     let repeated = labels
         .iter()
         .enumerate()
@@ -1127,7 +1151,8 @@ fn tag_matrix(cv: &mut Canvas, records: &[&Record], tags: &[String], opts: &Opti
         let y_locus = repeated.then(|| cv.row());
         for (i, r) in block.iter().enumerate() {
             let x = x0 + i * colw;
-            cv.put(y, x, &record_label(r), bold().fg(Color::DarkGray));
+            let label = &labels[b * per_block + i];
+            cv.put(y, x, label, bold().fg(Color::DarkGray));
             if let (Some(yl), Some(contig)) = (y_locus, r.contig.as_deref()) {
                 let locus = format!("{contig}:{}", thousands(r.pos));
                 let shown = values::fit(vec![(locus, faint())], colw - 1);

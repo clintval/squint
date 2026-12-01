@@ -66,6 +66,11 @@ pub(crate) const CARGO_STYLING: Styles = Styles::styled()
 /// Unmapped templates are drawn as cards of bases, qualities and tags. Long
 /// chimeric reads gain a read axis that places each alignment along the read.
 ///
+/// Reads grouped by UMI, with the MI tag fgbio writes, are drawn a source
+/// molecule at a time: each duplex strand with its depth, the consensus the
+/// family supports, and every mismatch marked as carried by both strands, one
+/// strand or a minority of reads.
+///
 /// EXAMPLES
 ///
 ///   squint 'in.bam'

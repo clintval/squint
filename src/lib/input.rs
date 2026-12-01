@@ -42,6 +42,8 @@ pub struct Header {
     pub lengths: HashMap<String, u64>,
     /// The `@PG` lines as written.
     pub programs_lines: Vec<String>,
+    /// Whether `@HD` says records are in template-coordinate order, as fgbio and samtools write.
+    pub template_coordinate: bool,
 }
 
 impl Header {
@@ -49,7 +51,14 @@ impl Header {
         let mut programs = Vec::new();
         let mut lengths = HashMap::new();
         let mut programs_lines = Vec::new();
+        let mut template_coordinate = false;
         for line in lines {
+            if line.starts_with("@HD") {
+                template_coordinate = line
+                    .split('\t')
+                    .any(|f| f.starts_with("SS:") && f.ends_with("template-coordinate"));
+                continue;
+            }
             if line.starts_with("@SQ") {
                 let value = |key: &str| {
                     line.split('\t')
@@ -93,6 +102,7 @@ impl Header {
             programs,
             lengths,
             programs_lines,
+            template_coordinate,
         }
     }
 }

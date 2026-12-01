@@ -60,6 +60,7 @@ fn golden(name: &str, actual: &str) {
 #[case("hifi-unmapped")]
 #[case("ont-mods-unmapped")]
 #[case("broken-pair")]
+#[case("duplex-tp53")]
 fn draws_each_fixture(#[case] name: &str) {
     let path = data(&format!("{name}.sam"));
     let out = draw(&["--width", "100", "--color", "never", path.to_str().unwrap()]);
@@ -113,6 +114,40 @@ fn a_quality_tag_is_drawn_once_under_the_bases_it_describes() {
     let rows: Vec<&str> = out.lines().filter(|l| l.contains("│ C")).collect();
     let cr = rows.iter().position(|l| l.contains("│ CR ")).unwrap();
     assert!(rows[cr + 1].contains("│ CY "), "{out}");
+}
+
+#[test]
+fn grouped_reads_are_drawn_as_families() {
+    let path = data("grouped.sam");
+    let out = draw(&["-w", "100", "--color", "never", path.to_str().unwrap()]);
+    golden("grouped-mi", &out);
+    assert!(
+        out.contains("T>G  A 6/6  B 4/4         both strands"),
+        "{out}"
+    );
+    assert!(
+        out.contains("A>T  A 0/3  B 2/2         one strand"),
+        "{out}"
+    );
+    assert!(out.contains("T>A  A 1/3  B 0/2         minority"), "{out}");
+}
+
+#[test]
+fn oneline_draws_a_line_per_family() {
+    let path = data("grouped.sam");
+    let out = draw(&[
+        "-w",
+        "100",
+        "--color",
+        "never",
+        "--oneline",
+        path.to_str().unwrap(),
+    ]);
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 3, "{out}");
+    assert!(lines[0].starts_with("family"), "{out}");
+    assert!(lines[1].contains("duplex     3·2"), "{out}");
+    assert!(lines[1].contains("1·1·1  chr7:1,000"), "{out}");
 }
 
 #[test]

@@ -5,6 +5,7 @@ pub mod canvas;
 pub mod card;
 pub mod checks;
 pub mod dictionary;
+pub mod family;
 pub mod frame;
 pub mod glyphs;
 pub mod igv;
@@ -108,22 +109,36 @@ pub fn run(args: &Args) -> Result<()> {
     let color = use_color(args.color);
     let stdout = io::stdout();
     let mut out = io::BufWriter::new(stdout.lock());
+    let (templates, families) = family::detect(templates, header.template_coordinate);
     let result = (|| -> Result<()> {
         if args.oneline {
-            out.write_all(oneline::header(opts.width).render(color).as_bytes())?;
+            let header = if families {
+                family::header(opts.width)
+            } else {
+                oneline::header(opts.width)
+            };
+            out.write_all(header.render(color).as_bytes())?;
         }
         if args.limit == Some(0) {
             return Ok(());
         }
-        for (i, template) in templates.enumerate() {
-            let template = template?;
+        let items: Box<dyn Iterator<Item = Result<family::Item>>> = if families {
+            Box::new(family::Families::new(templates))
+        } else {
+            Box::new(templates.map(|t| t.map(family::Item::Template)))
+        };
+        for (i, item) in items.enumerate() {
+            let item = item?;
             if i > 0 && !args.oneline {
                 out.write_all(b"\n")?;
             }
-            let canvas = if args.oneline {
-                oneline::line(&template, &opts)
-            } else {
-                view::template(&template, &opts)
+            let canvas = match &item {
+                family::Item::Template(t) if args.oneline => oneline::line(t, &opts),
+                family::Item::Template(t) => view::template(t, &opts),
+                family::Item::Family { id, members } if args.oneline => {
+                    family::line(id, members, &opts)
+                }
+                family::Item::Family { id, members } => family::draw(id, members, &opts),
             };
             out.write_all(canvas.render(color).as_bytes())?;
             if args.limit.is_some_and(|limit| i + 1 >= limit) {
