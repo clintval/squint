@@ -1,5 +1,6 @@
 //! Draw SAM, BAM and CRAM templates in the terminal.
 
+pub mod bases;
 pub mod canvas;
 pub mod card;
 pub mod checks;
@@ -49,6 +50,7 @@ pub struct Args {
     pub mods: Option<Vec<String>>,
     pub mod_threshold: f64,
     pub links: When,
+    pub bases: bool,
 }
 
 /// Whether to write ANSI colors, honoring `NO_COLOR` in auto mode.
@@ -80,6 +82,7 @@ pub fn run(args: &Args) -> Result<()> {
         mods: args.mods.clone(),
         mod_threshold: args.mod_threshold,
         lengths: input.header.lengths.clone(),
+        bases: args.bases,
         igv: match args.links {
             When::Never => None,
             When::Auto if !io::stdout().is_terminal() => None,

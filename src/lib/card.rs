@@ -212,6 +212,7 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
         mod_threshold: opts.mod_threshold,
         lengths: std::collections::HashMap::new(),
         igv: None,
+        bases: false,
     }
     .shown_tags(&[r]);
     if shown.is_empty() {

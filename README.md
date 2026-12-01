@@ -84,6 +84,12 @@ Options:
           [default: auto]
           [possible values: auto, always, never]
 
+      --bases
+          Draw each read base by base below the overview, wrapped to the width.
+          
+          Matching bases are dim, mismatches take IGV's colors, deletions are red,
+          insertions are spelled out above the read and soft clips are lowercase.
+
       --links <WHEN>
           Link each locus to IGV desktop, which must be running with its batch port (60151) on.
           
@@ -124,8 +130,8 @@ MIT License 2026 · Clint Valentine
 Draw every template in a file, or pipe records in from `samtools`:
 
 ```console
-❯ squint in.bam
-❯ samtools view -h in.bam chr7:55174000-55175500 | squint
+❯ squint 'in.bam'
+❯ samtools view -h 'in.bam' 'chr7:55174000-55175500' | squint
 ```
 
 ## Examples
@@ -133,9 +139,9 @@ Draw every template in a file, or pipe records in from `samtools`:
 The examples use public HG002 alignments from Genome in a Bottle:
 
 ```bash
-GIAB=https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son
-ILLUMINA=$GIAB/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/HG002.GRCh38.60x.1.bam
-HIFI=$GIAB/PacBio_HiFi-Revio_20231031/HG002_PacBio-HiFi-Revio_20231031_48x_GRCh38-GIABv3.bam
+GIAB='https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son'
+ILLUMINA="$GIAB/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/HG002.GRCh38.60x.1.bam"
+HIFI="$GIAB/PacBio_HiFi-Revio_20231031/HG002_PacBio-HiFi-Revio_20231031_48x_GRCh38-GIABv3.bam"
 ```
 
 ### A Read Pair Over EGFR Exon 19
@@ -143,8 +149,8 @@ HIFI=$GIAB/PacBio_HiFi-Revio_20231031/HG002_PacBio-HiFi-Revio_20231031_48x_GRCh3
 Sort a region by name so mates arrive together, then draw one template.
 
 ```console
-❯ samtools view -b "$ILLUMINA" chr7:55174000-55175500 | samtools sort -n -o egfr.bam
-❯ samtools view -h egfr.bam | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint
+❯ samtools view -b "$ILLUMINA" 'chr7:55174000-55175500' | samtools sort -n -o 'egfr.bam'
+❯ samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint
 ```
 
 <img src=".github/img/egfr-pair.svg" width="100%" alt="An Illumina read pair over EGFR exon 19 on a shared chr7 axis, overlapping by 60 bp, with mismatched bases in color, quality strips under each read and a row per record.">
@@ -152,12 +158,24 @@ Sort a region by name so mates arrive together, then draw one template.
 The bracket over the reads marks where R1 and R2 overlap.
 Mismatched bases take IGV's colors, and each quality strip dips yellow below Q20 and red below Q10.
 
+### Base by Base
+
+Add `--bases` to draw every read base by base below the overview, wrapped to the width.
+
+```console
+❯ samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint --bases
+```
+
+<img src=".github/img/egfr-bases.svg" width="100%" alt="The EGFR read pair with a bases section: each read's bases at their reference positions, matching bases dim, the mismatched A and G in color, and a quality strip under each read, wrapped into three blocks.">
+
+Matching bases are dim, so mismatches stand out; deletions are red, insertions are spelled out above the read and soft clips are lowercase.
+
 ### One Line per Template
 
 Scan many templates at once with `--oneline`, where upper half blocks are R1 and lower half blocks are R2.
 
 ```console
-❯ samtools view egfr.bam | squint --oneline -n 8
+❯ samtools view 'egfr.bam' | squint --oneline -n 8
 ```
 
 <img src=".github/img/oneline.svg" width="100%" alt="Eight read pairs, one per line, with R1 as upper half blocks and R2 as lower half blocks joined by a line, each with its MAPQ and locus.">
@@ -170,7 +188,7 @@ A HiFi read aligned to chr7 with its last 7 kb on chrX, both parts at MAPQ 60.
 
 ```console
 ❯ read='m84039_230928_213653_s3/134873676/ccs'
-❯ { samtools view -h "$HIFI" chr7:54954629-54954630; samtools view "$HIFI" chrX:64405403-64405404; } | grep -e '^@' -e "$read" | squint
+❯ { samtools view -h "$HIFI" 'chr7:54954629-54954630'; samtools view "$HIFI" 'chrX:64405403-64405404'; } | grep -e '^@' -e "$read" | squint
 ```
 
 <img src=".github/img/split.svg" width="100%" alt="A PacBio HiFi read on a broken axis, aligned to chr7 and then chrX, with a junction bracket, 5mC strips, a read axis and the junction between its two parts.">
@@ -183,7 +201,7 @@ The junctions list where one part leaves the reference and the next begins, and 
 A 30 kb HiFi read across the EGFR promoter, with its 5mC calls and phasing tags.
 
 ```console
-❯ samtools view -h "$HIFI" chr7:55019000-55019100 \
+❯ samtools view -h "$HIFI" 'chr7:55019000-55019100' \
     | grep -e '^@' -e 'm84039_230928_213653_s3/220989191/ccs' \
     | squint --tags=MM,np,rq,HP,PS
 ```

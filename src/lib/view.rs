@@ -41,6 +41,8 @@ pub struct Options {
     pub lengths: HashMap<String, u64>,
     /// Link loci to IGV desktop when set.
     pub igv: Option<Igv>,
+    /// Draw each read base by base below the overview.
+    pub bases: bool,
 }
 
 impl Options {
@@ -146,6 +148,9 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     let mut cv = Canvas::new(width);
     let top = cv.row();
     drawing(&mut cv, t, &placed, &panels, opts);
+    if opts.bases {
+        crate::bases::section(&mut cv, t, color);
+    }
 
     divider(&mut cv, "records");
 

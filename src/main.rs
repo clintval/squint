@@ -123,6 +123,13 @@ struct Cli {
     )]
     color: When,
 
+    /// Draw each read base by base below the overview, wrapped to the width.
+    ///
+    /// Matching bases are dim, mismatches take IGV's colors, deletions are red,
+    /// insertions are spelled out above the read and soft clips are lowercase.
+    #[arg(long, verbatim_doc_comment)]
+    bases: bool,
+
     /// Link each locus to IGV desktop, which must be running with its batch port (60151) on.
     ///
     /// A link loads the input file into IGV, alongside any open tracks, and jumps
@@ -378,6 +385,7 @@ fn main() -> Result<(), Error> {
         mods: cli.mods,
         mod_threshold: cli.mod_threshold,
         links: cli.links,
+        bases: cli.bases,
     };
 
     match run(&args) {

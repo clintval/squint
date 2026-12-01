@@ -282,6 +282,16 @@ fn links_open_the_input_in_igv() {
 }
 
 #[test]
+fn bases_wrap_each_read_base_by_base() {
+    let path = data("pair-overlap.sam");
+    let out = draw(&["--bases", "-w", "100", path.to_str().unwrap()]);
+    golden("pair-overlap-bases", &out);
+    assert!(out.contains("├─ bases"));
+    assert!(out.contains("▾C"));
+    assert!(out.contains("──"));
+}
+
+#[test]
 fn a_malformed_record_is_an_error() {
     squint()
         .args(["--color", "never", "-"])
