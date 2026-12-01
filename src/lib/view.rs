@@ -7,7 +7,7 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::canvas::Canvas;
 use crate::dictionary::{Dictionary, Render};
-use crate::frame::{divider, frame, rule, spans};
+use crate::frame::{divider, frame, spans};
 use crate::glyphs::{
     PURPLE, base_style, bold, compact, contig_chip, contig_style, dim, faint, fg, human_bp,
     mapq_pie, mapq_style, orientation_color, plain, qual_stats, qual_style, spark, thousands,
@@ -35,8 +35,6 @@ pub struct Options {
     pub programs: Vec<String>,
     pub mods: Option<Vec<String>>,
     pub mod_threshold: f64,
-    /// Draw the reference axis and lanes; off when an inline image shows them instead.
-    pub lanes: bool,
 }
 
 impl Options {
@@ -118,14 +116,10 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     let panels = panels(&spans_on_ref, plot_x0, plot_w);
 
     let mut cv = Canvas::new(width);
-    let top = if opts.lanes { cv.row() } else { 0 };
-    if opts.lanes {
-        drawing(&mut cv, t, &placed, &panels, opts);
-    }
+    let top = cv.row();
+    drawing(&mut cv, t, &placed, &panels, opts);
 
-    if opts.lanes {
-        divider(&mut cv, "records", true);
-    }
+    divider(&mut cv, "records");
 
     for r in &t.records {
         record_row(&mut cv, r, color, width);
@@ -134,31 +128,16 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     let shown: Vec<&Record> = t.records.iter().collect();
     let tags = opts.shown_tags(&shown);
     if !tags.is_empty() {
-        divider(&mut cv, "tags", opts.lanes);
+        divider(&mut cv, "tags");
         tag_matrix(&mut cv, &shown, &tags, opts, color);
     }
-    if opts.lanes {
-        let bottom = cv.row();
-        frame(
-            &mut cv,
-            top,
-            bottom,
-            &vec![(t.name.clone(), bold())],
-            &summary(t, orientation),
-        );
-    }
-    cv
-}
-
-/// The line above an inline image: the template's name and summary, without a box.
-pub fn title(t: &Template, width: usize) -> Canvas {
-    let mut cv = Canvas::new(width);
-    let y = cv.row();
-    rule(
+    let bottom = cv.row();
+    frame(
         &mut cv,
-        y,
+        top,
+        bottom,
         &vec![(t.name.clone(), bold())],
-        &summary(t, t.orientation()),
+        &summary(t, orientation),
     );
     cv
 }
@@ -192,7 +171,7 @@ fn drawing(cv: &mut Canvas, t: &Template, placed: &[Placed], panels: &[Panel], o
         .iter()
         .any(|r| r.kind() == Kind::Primary && r.field("SA").is_some() && r.query_len() >= 1000);
     if long_chimera {
-        divider(cv, "read axis", true);
+        divider(cv, "read axis");
         cv.append(&read_axis_rows(t, width));
     }
 }
@@ -927,7 +906,7 @@ pub fn read_axis_rows(t: &Template, width: usize) -> Canvas {
         cv.put(y, width - 8, mapq_pie(r.mapq), mapq_style(r.mapq));
         cv.put(y, width - 6, &r.mapq.to_string(), faint());
     }
-    divider(&mut cv, "junctions", true);
+    divider(&mut cv, "junctions");
     for (i, pair) in alns.windows(2).enumerate() {
         let (a, b) = (pair[0], pair[1]);
         let y = cv.row();

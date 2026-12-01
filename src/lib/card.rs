@@ -29,7 +29,7 @@ pub fn card(t: &Template, opts: &Options) -> Canvas {
                 let y = cv.row();
                 cv.put(y, 2, &record_label(r), bold().fg(Color::DarkGray));
             } else {
-                divider(&mut cv, &record_label(r), true);
+                divider(&mut cv, &record_label(r));
             }
         }
         read_block(&mut cv, r, opts);
@@ -208,13 +208,12 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
         programs: opts.programs.clone(),
         mods: opts.mods.clone(),
         mod_threshold: opts.mod_threshold,
-        lanes: opts.lanes,
     }
     .shown_tags(&[r]);
     if shown.is_empty() {
         return;
     }
-    divider(cv, "tags", true);
+    divider(cv, "tags");
     let width = cv.width();
     let room = width.saturating_sub(VALUE_X + 2);
     let mut partners: Vec<String> = Vec::new();

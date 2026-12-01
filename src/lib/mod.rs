@@ -5,24 +5,21 @@ pub mod card;
 pub mod dictionary;
 pub mod frame;
 pub mod glyphs;
-pub mod image;
 pub mod input;
 pub mod layout;
 pub mod mods;
 pub mod oneline;
 pub mod record;
-pub mod svg;
 pub mod template;
 pub mod values;
 pub mod view;
 
 use std::io::{self, IsTerminal, Write};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 
-pub use crate::svg::Theme;
-use crate::template::{Template, Templates};
+use crate::template::Templates;
 pub use crate::view::TagChoice;
 
 /// Columns used when the output is not a terminal.
@@ -49,10 +46,6 @@ pub struct Args {
     pub limit: Option<usize>,
     pub mods: Option<Vec<String>>,
     pub mod_threshold: f64,
-    pub image: When,
-    /// Write SVG here instead of drawing in the terminal; `-` for standard output.
-    pub svg: Option<PathBuf>,
-    pub theme: Option<Theme>,
 }
 
 /// Whether to write ANSI colors, honoring `NO_COLOR` in auto mode.
@@ -83,34 +76,6 @@ pub fn run(args: &Args) -> Result<()> {
         programs: input.header.programs.clone(),
         mods: args.mods.clone(),
         mod_threshold: args.mod_threshold,
-        lanes: true,
-    };
-    if let Some(path) = &args.svg {
-        let templates: Vec<Template> = Templates::new(input)
-            .take(args.limit.unwrap_or(usize::MAX))
-            .collect::<Result<_>>()?;
-        let document = svg::document(&templates, &opts, args.theme.unwrap_or(Theme::Auto));
-        if path == Path::new("-") {
-            io::stdout().write_all(document.as_bytes())?;
-        } else {
-            std::fs::write(path, document)
-                .with_context(|| format!("could not write {}", path.display()))?;
-        }
-        return Ok(());
-    }
-    let protocol = match args.image {
-        When::Never => None,
-        When::Auto if args.oneline || !io::stdout().is_terminal() => None,
-        When::Auto => image::detect(),
-        When::Always => image::detect().or(Some(image::Protocol::Iterm)),
-    };
-    let theme = args
-        .theme
-        .filter(|t| *t != Theme::Auto)
-        .unwrap_or_else(image::theme);
-    let text_opts = view::Options {
-        lanes: protocol.is_none(),
-        ..opts.clone()
     };
     let color = use_color(args.color);
     let stdout = io::stdout();
@@ -129,14 +94,6 @@ pub fn run(args: &Args) -> Result<()> {
             }
             let canvas = if args.oneline {
                 oneline::line(&template, opts.width)
-            } else if let (Some(protocol), false) = (protocol, template.is_unmapped()) {
-                let drawing = svg::untitled(&template, &opts, theme);
-                let png = svg::png(&drawing, 2.0)?;
-                out.write_all(view::title(&template, opts.width).render(color).as_bytes())?;
-                out.write_all(
-                    image::escape(&png, opts.width, protocol, image::in_tmux()).as_bytes(),
-                )?;
-                view::template(&template, &text_opts)
             } else {
                 view::template(&template, &opts)
             };

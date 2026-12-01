@@ -77,29 +77,6 @@ Options:
           [default: auto]
           [possible values: auto, always, never]
 
-      --image <WHEN>
-          Show the drawing as an inline image instead of box drawing.
-          
-            auto    in terminals that show images, when not piped
-            always  even when piped, falling back to the iTerm2 escape
-            never   box drawing only
-          
-          [default: never]
-
-      --svg <SVG>
-          Write the drawings as one SVG to this file, or - for standard output.
-
-      --theme <THEME>
-          Colors for images and SVG: light, dark, or auto.
-          
-          For SVG files, auto follows the viewer's light or dark preference;
-          for inline images, it follows COLORFGBG and otherwise draws dark.
-
-          Possible values:
-          - auto:  Light, switching to dark when the viewer prefers it
-          - light
-          - dark
-
   -n, --limit <N>
           Draw at most this many templates.
 
@@ -120,8 +97,6 @@ Options:
 MIT License 2026 · Clint Valentine
 ```
 
-</details>
-
 ## Introduction
 
 The tool `squint` draws each template, the records that share a read name, in its own box.
@@ -129,7 +104,7 @@ Reads sit on a shared reference axis in their true orientations, with mismatches
 Pairs facing each other are blue, mates on other contigs are cyan, and chrX, chrY and chrM get pink, blue and red chips.
 Long chimeric reads gain a read axis and a list of junctions, and base modifications from MM and ML become their own strip.
 Records stream through: neighbors that share a name are drawn together, and a mate drawn elsewhere is placed from RNEXT, PNEXT and MC.
-Drawings are box drawing in color, honoring `NO_COLOR`, and can also be written as SVG or shown as inline images.
+Drawings are box drawing in color, honoring `NO_COLOR`.
 
 ## Quick Start
 
@@ -154,11 +129,6 @@ HIFI=$GIAB/PacBio_HiFi-Revio_20231031/HG002_PacBio-HiFi-Revio_20231031_48x_GRCh3
 
 Sort a region by name so mates arrive together, then draw one template.
 
-<img src=".github/img/egfr-pair.svg" width="100%" alt="An Illumina read pair over EGFR exon 19 on a shared chr7 axis, R1 reverse and R2 forward, overlapping by 60 bp, with three mismatched bases in color and a quality trace under each read.">
-
-<details>
-<summary>Command and output</summary>
-
 ```console
 ❯ samtools view -b "$ILLUMINA" chr7:55174000-55175500 | samtools sort -n -o egfr.bam
 ❯ samtools view -h egfr.bam | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint
@@ -175,8 +145,6 @@ Sort a region by name so mates arrive together, then draw one template.
 │ R2       ▶ chr7:55,174,814     ●70  148M             NM 2     AS 42     163  proper·mate rev     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
-
-</details>
 
 The bracket over the reads marks where R1 and R2 overlap.
 Mismatched bases take IGV's colors, and each quality strip dips yellow below Q20 and red below Q10.
@@ -204,11 +172,6 @@ A mate outside the fetched region is drawn faint, from the mate fields of the re
 
 A HiFi read aligned to chr7 with its last 7 kb on chrX, both parts at MAPQ 60.
 
-<img src=".github/img/split.svg" width="100%" alt="A PacBio HiFi read on a broken axis: its primary alignment on chr7 and its supplementary alignment on chrX, joined by a bracket labeled chr7 to chrX, with 5mC calls under both parts.">
-
-<details>
-<summary>Command and output</summary>
-
 ```console
 ❯ read='m84039_230928_213653_s3/134873676/ccs'
 ❯ { samtools view -h "$HIFI" chr7:54954629-54954630; samtools view "$HIFI" chrX:64405403-64405404; } | grep -e '^@' -e "$read" | squint
@@ -232,19 +195,12 @@ A HiFi read aligned to chr7 with its last 7 kb on chrX, both parts at MAPQ 60.
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-</details>
-
 The read axis places each alignment where it falls along the read, in the order it was sequenced.
 The junctions list where one part leaves the reference and the next begins, and any bases between them.
 
 ### Methylation on a HiFi Read
 
 A 30 kb HiFi read across the EGFR promoter, with its 5mC calls and phasing tags.
-
-<img src=".github/img/hifi-5mc.svg" width="100%" alt="A 30 kb PacBio HiFi read on chr7 with purple insertion marks and colored mismatch ticks along it, a quality trace beneath, and a strip of 5mC calls, red where methylated and blue where not.">
-
-<details>
-<summary>Command and output</summary>
 
 ```console
 ❯ samtools view -h "$HIFI" chr7:55019000-55019100 \
@@ -270,19 +226,12 @@ A 30 kb HiFi read across the EGFR promoter, with its 5mC calls and phasing tags.
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-</details>
-
 Asking for MM brings in ML, the probabilities that go with it, as asking for CB brings in CY.
 The diff strip summarizes mismatches and small indels when a read has too many to draw one by one.
 
 ### Unmapped Records from unmux
 
 Unmapped templates are drawn as cards of bases, qualities and tags, with quality tags drawn under the sequences they belong to.
-
-<img src=".github/img/splitseq.svg" width="100%" alt="An unmapped SPLiT-seq record: its 74 bases with a quality trace, the three-part cell barcode in green with its qualities, the UMI in purple with its qualities, and the read group.">
-
-<details>
-<summary>Command and output</summary>
 
 ```console
 ❯ squint -n 1 splitseq.unmapped.bam
@@ -300,20 +249,7 @@ Unmapped templates are drawn as cards of bases, qualities and tags, with quality
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-</details>
-
 Tag labels come from the SAM tags specification and from the tools that write each tag, chosen by the `@PG` lines in the header.
-
-### Images and SVG
-
-Write the drawings to a file with `--svg`; the figures above were drawn that way, and follow the viewer's light or dark preference.
-With `--image auto`, iTerm2, WezTerm, VS Code, Kitty and Ghostty show each drawing as an inline image under a line with the template's name, and keep the records as text below it.
-Images are left out with `--oneline` and when the output is piped.
-
-```console
-❯ squint --svg egfr.svg egfr.bam
-❯ squint --image auto egfr.bam
-```
 
 ## Development and Testing
 

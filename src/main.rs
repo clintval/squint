@@ -8,7 +8,7 @@ use clap::{CommandFactory, FromArgMatches, Parser};
 use env_logger::Env;
 use log::error;
 use mimalloc::MiMalloc;
-use squint::{Args, TagChoice, Theme, When, run};
+use squint::{Args, TagChoice, When, run};
 
 #[global_allocator]
 static GLOBAL: MiMalloc = MiMalloc;
@@ -119,32 +119,6 @@ struct Cli {
         verbatim_doc_comment
     )]
     color: When,
-
-    /// Show the drawing as an inline image instead of box drawing.
-    ///
-    ///   auto    in terminals that show images, when not piped
-    ///   always  even when piped, falling back to the iTerm2 escape
-    ///   never   box drawing only
-    #[arg(
-        long,
-        value_enum,
-        value_name = "WHEN",
-        default_value_t = When::Never,
-        hide_possible_values = true,
-        verbatim_doc_comment
-    )]
-    image: When,
-
-    /// Write the drawings as one SVG to this file, or `-` for standard output.
-    #[arg(long, value_name = "SVG", verbatim_doc_comment)]
-    svg: Option<PathBuf>,
-
-    /// Colors for images and SVG: light, dark, or auto.
-    ///
-    /// For SVG files, auto follows the viewer's light or dark preference;
-    /// for inline images, it follows `COLORFGBG` and otherwise draws dark.
-    #[arg(long, value_enum, value_name = "THEME", verbatim_doc_comment)]
-    theme: Option<Theme>,
 
     /// Draw at most this many templates.
     #[arg(short = 'n', long, value_name = "N", verbatim_doc_comment)]
@@ -352,8 +326,7 @@ fn decorate_help(cmd: clap::Command, color: bool) -> clap::Command {
 fn main() -> Result<(), Error> {
     let color = std::env::var_os("NO_COLOR").is_none();
 
-    // Font fallbacks while rasterizing inline images are expected and not worth a warning.
-    let env = Env::default().default_filter_or("info,usvg=error,resvg=error");
+    let env = Env::default().default_filter_or("info");
     let write_style = if color {
         env_logger::WriteStyle::Auto
     } else {
@@ -382,9 +355,6 @@ fn main() -> Result<(), Error> {
         limit: cli.limit,
         mods: cli.mods,
         mod_threshold: cli.mod_threshold,
-        image: cli.image,
-        svg: cli.svg,
-        theme: cli.theme,
     };
 
     match run(&args) {
