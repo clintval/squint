@@ -177,6 +177,12 @@ struct Cli {
         verbatim_doc_comment
     )]
     mod_threshold: f64,
+
+    /// Print a completion script for this shell and exit.
+    ///
+    /// For zsh: squint --completions zsh > ~/.zfunc/_squint
+    #[arg(long, value_name = "SHELL", value_enum, verbatim_doc_comment)]
+    completions: Option<clap_complete::Shell>,
 }
 
 fn tag(text: &str) -> Result<String, String> {
@@ -380,6 +386,11 @@ fn main() -> Result<(), Error> {
     let mut cmd = decorate_help(Cli::command().term_width(usize::MAX), color);
     let matches = cmd.get_matches_mut();
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
+
+    if let Some(shell) = cli.completions {
+        clap_complete::generate(shell, &mut Cli::command(), "squint", &mut std::io::stdout());
+        process::exit(0);
+    }
 
     let args = Args {
         input: cli.input,

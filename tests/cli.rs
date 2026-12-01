@@ -292,6 +292,13 @@ fn bases_wrap_each_read_base_by_base() {
 }
 
 #[test]
+fn prints_shell_completions() {
+    let out = draw(&["--completions", "zsh"]);
+    assert!(out.starts_with("#compdef squint"));
+    assert!(out.contains("--bases"));
+}
+
+#[test]
 fn a_malformed_record_is_an_error() {
     squint()
         .args(["--color", "never", "-"])
