@@ -9,24 +9,24 @@
 ├─ bases ──────────────────────────────────────────────────────────────────────────────────────────┤
 │ chr7       55,191,700    +10       +20       +30       +40       +50       +60       +70         │
 │          ───────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴───────── │
-│ R1     ▶      caGATTTTCATATTATGCAGAAAATCTACTTCGCCTGATACGAGTCGGTTATCTTCGGATACTTGTATAGTCCCACCTGG ⋯ │
+│ R1     ─▶     caGATTTTCATATTATGCAGAAAATCTACTTCGCCTGATACGAGTCGGTTATCTTCGGATACTTGTATAGTCCCACCTGG ⋯ │
 │               █████████▅███▃█████▅▅█████▅████████▅████████████████████▅██████████████▅▅███████   │
 │            55,191,780           +20       +30       +40       +50       +60       +70       +80  │
 │          ────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴── │
 │                                ▾C                                                                │
-│ R1     ▶ ⋯ TGATCCTATGCTTGTGAGTACCAGAAAATAGCGACGGACCGCGGTGTTAAGTGTCGAGCTACATCACTT                 │
+│ R1     ─▶⋯ TGATCCTATGCTTGTGAGTACCAGAAAATAGCGACGGACCGCGGTGTTAAGTGTCGAGCTACATCACTT                 │
 │            ███████████▃███████████████████▅██████████▃▃▃█▅▅██▃▅█▅█████▃██▅▅██▅██                 │
-│ R2     ◀                                 CTCATGTAGCCAGAAGGCTGCAACTCATCGACTCTATGTAGTGACCGCGTCGA ⋯ │
+│ R2     ◀─                                CTCATGTAGCCAGAAGGCTGCAACTCATCGACTCTATGTAGTGACCGCGTCGA ⋯ │
 │                                          ██▅█████████████████▅▅███████▅███████████████████████   │
 │                55,191,870    +10       +20       +30       +40       +50       +60       +70     │
 │          ───────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴───── │
-│ R2     ◀ ⋯ TGTCAAACCCCGGGGGG──CTCAGATATCCGATACAGGGATGAAGAAATAACCTCATCCCATTGGTGACAGAAAGGTTGTAAG ⋯ │
+│ R2     ◀─⋯ TGTCAAACCCCGGGGGG──CTCAGATATCCGATACAGGGATGAAGAAATAACCTCATCCCATTGGTGACAGAAAGGTTGTAAG ⋯ │
 │            █████████████████  █████████████████▅████████████▅█████▅█▅██████▅██▅███▅█▃████████▅   │
 │             55,191,950    +10                                                                    │
 │          ────────┴─────────┴──────                                                               │
-│ R2     ◀ ⋯ TAGCTGGCCGCCGAGA                                                                      │
+│ R2     ◀─⋯ TAGCTGGCCGCCGAGA                                                                      │
 │            ██▅██▅███▅████▃█                                                                      │
 ├─ records ────────────────────────────────────────────────────────────────────────────────────────┤
-│ R1       ▶ chr7:55,191,700     ●60  2S98M1I49M   NM 2  AS 139 Δ116      99   ✓ proper·mate rev   │
-│ R2       ◀ chr7:55,191,808     ●60  70M2D80M     NM 3  AS 131 Δ131      147  ✓ proper            │
+│ R1      ─▶ chr7:55,191,700     ●60  2S98M1I49M   NM 2  AS 139 Δ116      99   ✓ proper·mate rev   │
+│ R2      ◀─ chr7:55,191,808     ●60  70M2D80M     NM 3  AS 131 Δ131      147  ✓ proper            │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

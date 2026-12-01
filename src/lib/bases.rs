@@ -11,7 +11,8 @@ use ratatui_core::style::Color;
 use crate::canvas::Canvas;
 use crate::frame::divider;
 use crate::glyphs::{
-    PURPLE, base_style, bold, chip, dim, faint, fg, qual_stats, qual_style, spark, thousands,
+    PURPLE, base_style, bold, chip, dim, faint, fg, qual_stats, qual_style, spark, strand,
+    thousands,
 };
 use crate::record::{Kind, Op, Record};
 use crate::template::Template;
@@ -294,8 +295,7 @@ fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color, at: Optio
             }
         }
     }
-    let arrow = if l.record.is_reverse() { "◀" } else { "▶" };
-    cv.put(y, X0 - 2, arrow, fg(color));
+    cv.put(y, X0 - 2, strand(l.record.is_reverse()), fg(color));
     // A read that runs on from the previous block or into the next is marked where it wraps.
     if l.cells.range(..start).next_back().is_some() {
         cv.put(y, X0, "⋯", faint());
@@ -329,7 +329,7 @@ pub fn at_rows(cv: &mut Canvas, t: &Template, at: &(String, u64), color: Color) 
         any = true;
         let y = cv.row();
         cv.put(y, 2, &record_label(r), bold());
-        cv.put(y, X0 - 2, if r.is_reverse() { "◀" } else { "▶" }, fg(color));
+        cv.put(y, X0 - 2, strand(r.is_reverse()), fg(color));
         let x = match cell {
             Cell::Base {
                 base,

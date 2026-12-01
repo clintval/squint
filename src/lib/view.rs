@@ -111,10 +111,12 @@ fn signed(n: u64) -> i64 {
 
 pub fn record_label(r: &Record) -> String {
     let base = r.mate().label();
-    match r.kind() {
-        Kind::Primary => base.to_string(),
-        Kind::Supplementary => format!("{base} sup"),
-        Kind::Secondary => format!("{base} sec"),
+    match (r.kind(), r.mate()) {
+        (Kind::Primary, _) => base.to_string(),
+        (Kind::Supplementary, Mate::Single) => "sup".to_string(),
+        (Kind::Secondary, Mate::Single) => "sec".to_string(),
+        (Kind::Supplementary, _) => format!("{base} sup"),
+        (Kind::Secondary, _) => format!("{base} sec"),
     }
 }
 
@@ -180,10 +182,22 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     };
     // Novoalign's AS is a penalty, lower being better, so a meter would mislead.
     let penalty = opts.programs.iter().any(|p| p == "novoalign");
-    let detail = DETAILS
+    let allowed: Vec<Detail> = DETAILS
         .into_iter()
         .filter(|d| !(penalty && d.bar))
+        .collect();
+    // When flags wrap whatever the detail, keep the richest scores that still fit the row.
+    let detail = allowed
+        .iter()
+        .copied()
         .find(|&d| t.records.iter().all(|r| !trial(r, d, columns).wrapped))
+        .or_else(|| {
+            allowed.iter().copied().find(|&d| {
+                t.records
+                    .iter()
+                    .all(|r| trial(r, d, columns).scores_end <= width.saturating_sub(2))
+            })
+        })
         .unwrap_or(DETAILS[DETAILS.len() - 1]);
     for r in &t.records {
         record_row(&mut cv, r, color, width, opts.igv.as_ref(), detail, columns);
@@ -890,9 +904,10 @@ struct Columns {
     nm: usize,
 }
 
-/// What drawing a record row found: where its CIGAR ended and whether its flags wrapped.
+/// What drawing a record row found: where its CIGAR and its scores ended, and whether its flags wrapped.
 struct Fit {
     cigar_end: usize,
+    scores_end: usize,
     wrapped: bool,
 }
 
@@ -937,13 +952,14 @@ fn record_row(
         spans(cv, y, 73, &flag_spans(r));
         return Fit {
             cigar_end: 0,
+            scores_end: 0,
             wrapped: false,
         };
     }
     cv.put(
         y,
-        11,
-        if r.is_reverse() { "◀" } else { "▶" },
+        10,
+        crate::glyphs::strand(r.is_reverse()),
         fg(arrow_color),
     );
     let contig = r.contig.as_deref().unwrap_or("*");
@@ -962,13 +978,14 @@ fn record_row(
     let x = cv.put(y, x + 1, &format!("{:>2}", r.mapq), faint()) + 2;
     let cigar_end = spans(cv, y, x, &cigar_spans(r));
     let mut x = (cigar_end + 3).max(columns.nm);
+    let mut scores_end = cigar_end;
     if let Some(nm) = r.int_field("NM") {
-        spans(cv, y, x, &edit_spans(r, nm, detail.rate));
-        x += if detail.rate { 12 } else { 6 };
+        scores_end = spans(cv, y, x, &edit_spans(r, nm, detail.rate));
+        x = (scores_end + 2).max(x + if detail.rate { 12 } else { 6 });
     }
     if let Some(score) = r.int_field("AS") {
-        spans(cv, y, x, &score_spans(r, score, detail.bar));
-        x += if detail.bar { 21 } else { 15 };
+        scores_end = spans(cv, y, x, &score_spans(r, score, detail.bar));
+        x = (scores_end + 2).max(x + if detail.bar { 21 } else { 15 });
     }
     x += 2;
     let words = flag_spans(r);
@@ -976,7 +993,11 @@ fn record_row(
     let wrapped = x + needed > width.saturating_sub(2);
     let (y, x) = if wrapped { (cv.row(), 13) } else { (y, x) };
     spans(cv, y, x, &words);
-    Fit { cigar_end, wrapped }
+    Fit {
+        cigar_end,
+        scores_end,
+        wrapped,
+    }
 }
 
 /// Bases aligned to the reference or inserted: what NM is counted over.
@@ -1050,7 +1071,7 @@ fn score_spans(r: &Record, score: i64, with_bar: bool) -> Spans {
     };
     let mut out = vec![
         ("AS ".to_string(), faint()),
-        (format!("{score:<4}"), plain()),
+        (format!("{score:<3} "), plain()),
     ];
     if with_bar {
         out.push(("▰".repeat(filled), fg(color)));

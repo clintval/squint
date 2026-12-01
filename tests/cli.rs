@@ -384,7 +384,7 @@ fn crams_are_read_whole_and_by_region_with_a_reference() {
     // Sorted by position, a whole-file stream meets each mate on its own.
     assert_eq!(whole.lines().count(), 7, "{whole}");
     let region = draw(&["-r", &fasta, &cram, "chrA:200-210"]);
-    assert!(region.contains("R1 sup   ▶ chrB:300"), "{region}");
+    assert!(region.contains("R1 sup  ─▶ chrB:300"), "{region}");
 }
 
 #[test]

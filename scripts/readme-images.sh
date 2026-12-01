@@ -8,7 +8,8 @@ cargo build --release --quiet
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-samtools() { pixi exec samtools "$@"; }
+# Remote reads download their index to the working directory, so samtools runs in the scratch one.
+samtools() { (cd "$work" && pixi exec samtools "$@"); }
 squint() { ./target/release/squint --color always --links never --width 100 "$@"; }
 image() { python3 -I scripts/ansi2svg.py "$1" > ".github/img/$2.svg"; }
 

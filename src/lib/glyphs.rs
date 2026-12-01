@@ -104,6 +104,11 @@ pub fn orientation_color(orientation: Orientation) -> Color {
     }
 }
 
+/// A strand arrow with a one-column tail, so forward and reverse fill the same two cells.
+pub fn strand(reverse: bool) -> &'static str {
+    if reverse { "◀─" } else { "─▶" }
+}
+
 /// A filled cell of `color` with text in the terminal's background color, readable in any theme.
 pub fn chip(color: Color) -> Style {
     Style::new()
