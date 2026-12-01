@@ -299,6 +299,28 @@ fn prints_shell_completions() {
 }
 
 #[test]
+fn at_marks_a_position_and_lists_each_base() {
+    let path = data("pair-overlap.sam");
+    let out = draw(&[
+        "--at",
+        "chr7:55,191,720",
+        "-w",
+        "100",
+        path.to_str().unwrap(),
+    ]);
+    assert!(out.contains("├─ at chr7:55,191,720"));
+    assert!(out.contains("▼"));
+    let bad = squint()
+        .args(["--at", "chr7"])
+        .assert()
+        .failure()
+        .get_output()
+        .stderr
+        .clone();
+    assert!(String::from_utf8(bad).unwrap().contains("CONTIG:POSITION"));
+}
+
+#[test]
 fn a_malformed_record_is_an_error() {
     squint()
         .args(["--color", "never", "-"])

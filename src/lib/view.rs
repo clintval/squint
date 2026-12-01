@@ -20,7 +20,7 @@ use crate::template::{Orientation, Template};
 use crate::values::{self, Spans};
 
 const GUTTER: usize = 9;
-const RIGHT: usize = 11;
+const RIGHT: usize = 9;
 
 /// Which tags to show.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,6 +43,8 @@ pub struct Options {
     pub igv: Option<Igv>,
     /// Draw each read base by base below the overview.
     pub bases: bool,
+    /// A reference position to mark through the drawing and report per record.
+    pub at: Option<(String, u64)>,
 }
 
 impl Options {
@@ -149,7 +151,10 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     let top = cv.row();
     drawing(&mut cv, t, &placed, &panels, opts);
     if opts.bases {
-        crate::bases::section(&mut cv, t, color);
+        crate::bases::section(&mut cv, t, color, opts.at.as_ref());
+    }
+    if let Some(at) = &opts.at {
+        crate::bases::at_rows(&mut cv, t, at, color);
     }
 
     divider(&mut cv, "records");
@@ -233,6 +238,18 @@ fn drawing(cv: &mut Canvas, t: &Template, placed: &[Placed], panels: &[Panel], o
     }
 
     lanes(cv, t, placed, panels, color, opts);
+
+    if let Some((contig, pos)) = &opts.at
+        && let Some(panel) = panels.iter().find(|p| p.contains(contig, signed(*pos)))
+    {
+        let x = panel.col(signed(*pos));
+        cv.put(axis_row, x, "▼", bold().fg(Color::Yellow));
+        for y in axis_row + 1..cv.height() {
+            if cv.symbol(y, x) == " " {
+                cv.put(y, x, "┊", dim(fg(Color::Yellow)));
+            }
+        }
+    }
 
     let long_chimera = t
         .records

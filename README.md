@@ -93,6 +93,10 @@ Options:
           Matching bases are dim, mismatches take IGV's colors, deletions are red,
           insertions are spelled out above the read and soft clips are lowercase.
 
+      --at <LOCUS>
+          Mark a reference position, such as chr7:55,201,000, through each drawing and
+          list every record's base there with its quality.
+
       --no-bases
           Draw no bases section, overriding an earlier --bases
 
@@ -119,6 +123,13 @@ Options:
           Modification probability at or above which a call is drawn red.
           
           [default: 0.5]
+
+      --completions <SHELL>
+          Print a completion script for this shell and exit.
+          
+          For zsh: squint --completions zsh > ~/.zfunc/_squint
+          
+          [possible values: bash, elvish, fish, powershell, zsh]
 
   -h, --help
           Print help (see a summary with '-h')
@@ -167,10 +178,10 @@ Mismatched bases take IGV's colors, and each quality strip dips yellow below Q20
 
 ### Base by Base
 
-Add `--bases` to draw every read base by base below the overview, wrapped to the width.
+Add `--bases` to draw every read base by base below the overview, wrapped to the width, and `--at` to mark one position and list each read's base there.
 
 ```bash
-samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:2:2115:3366:92529' | squint --bases
+samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:2:2115:3366:92529' | squint --bases --at 'chr7:55,201,000'
 ```
 
 <img src=".github/img/egfr-bases.svg" width="100%" alt="The EGFR read pair with a bases section: each read's bases at their reference positions, matching bases dim, the shared A and R2's two other mismatches in color, and a quality strip under each read, wrapped into three blocks.">

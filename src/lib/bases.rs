@@ -11,14 +11,16 @@ use ratatui_core::style::Color;
 use crate::canvas::Canvas;
 use crate::frame::divider;
 use crate::glyphs::{
-    PURPLE, base_style, bold, dim, faint, fg, qual_stats, qual_style, spark, thousands,
+    PURPLE, base_style, bold, chip, dim, faint, fg, qual_stats, qual_style, spark, thousands,
 };
 use crate::record::{Kind, Op, Record};
 use crate::template::Template;
 use crate::view::record_label;
 
-/// Left margin for read labels, matching the lanes above.
+/// Where a wrapped read's continuation mark goes, left of its bases.
 const X0: usize = 11;
+/// Where bases start, leaving room for the continuation mark.
+const X1: usize = X0 + 2;
 /// Alignments closer than this on one contig wrap together.
 const JOIN: u64 = 300;
 /// Reference bases shown either side of the alignments.
@@ -158,23 +160,24 @@ fn stretches(records: &[&Record]) -> Vec<(String, u64, u64)> {
 
 /// An axis under labels: a tick at every tenth base, labeled where the labels fit,
 /// the first in full and the rest as offsets from it.
-fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool) {
+fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: Option<u64>) {
     let (labels, axis) = (cv.row(), cv.row());
     if first {
         cv.put(labels, 2, contig, bold());
     }
+    // The axis runs under the continuation marks too, so they sit inside the chart.
     let span = usize::try_from(hi - lo).unwrap_or(0) + 1;
-    cv.put(axis, X0, &"─".repeat(span), faint());
+    cv.put(axis, X0, &"─".repeat(span + 4), faint());
     let mut anchor: Option<u64> = None;
-    let mut free = X0;
+    let mut free = X1;
     for pos in (lo..=hi).filter(|p| p % 10 == 0) {
-        let x = X0 + usize::try_from(pos - lo).unwrap_or(0);
+        let x = X1 + usize::try_from(pos - lo).unwrap_or(0);
         cv.put(axis, x, "┴", faint());
         let text = match anchor {
             None => thousands(pos),
             Some(a) => format!("+{}", pos - a),
         };
-        let start = x.saturating_sub(text.len() / 2).max(X0);
+        let start = x.saturating_sub(text.len() / 2).max(X1);
         if start >= free && start + text.len() <= cv.width().saturating_sub(2) {
             let style = if anchor.is_none() {
                 bold().fg(Color::DarkGray)
@@ -185,10 +188,15 @@ fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool) {
             anchor.get_or_insert(pos);
         }
     }
+    if let Some(pos) = at.filter(|p| (lo..=hi).contains(p)) {
+        let x = X1 + usize::try_from(pos - lo).unwrap_or(0);
+        cv.put(axis, x, "▼", bold().fg(Color::Yellow));
+    }
 }
 
 /// The bases section of a template: every primary and supplementary alignment, base by base.
-pub fn section(cv: &mut Canvas, t: &Template, color: Color) {
+/// The bases section of a template, marking the `at` position when it is given.
+pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: Option<&(String, u64)>) {
     let records: Vec<&Record> = t
         .records
         .iter()
@@ -198,26 +206,28 @@ pub fn section(cv: &mut Canvas, t: &Template, color: Color) {
         return;
     }
     let lanes: Vec<Lane> = records.iter().map(|r| lane(r)).collect();
-    let cols = cv.width().saturating_sub(X0 + 2).max(10) as u64;
+    // Room for a continuation mark after the bases, as before them.
+    let cols = cv.width().saturating_sub(X1 + 4).max(10) as u64;
     divider(cv, "bases");
     for (contig, lo, hi) in stretches(&records) {
         let mut start = lo;
         while start <= hi {
             let end = (start + cols - 1).min(hi);
-            ruler(cv, &contig, start, end, start == lo);
+            let mark = at.filter(|(c, _)| *c == contig).map(|(_, pos)| *pos);
+            ruler(cv, &contig, start, end, start == lo, mark);
             for l in lanes.iter().filter(|l| {
                 l.record.contig.as_deref() == Some(contig.as_str())
                     && l.cells.range(start..=end).next().is_some()
             }) {
-                draw(cv, l, start, end, color);
+                draw(cv, l, start, end, color, mark);
             }
             start = end + 1;
         }
     }
 }
 
-fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color) {
-    let col = |pos: u64| X0 + usize::try_from(pos - start).unwrap_or(0);
+fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color, at: Option<u64>) {
+    let col = |pos: u64| X1 + usize::try_from(pos - start).unwrap_or(0);
     let inserted: Vec<(&u64, &Vec<u8>)> = l.insertions.range(start..=end).collect();
     if !inserted.is_empty() {
         let y = cv.row();
@@ -260,6 +270,11 @@ fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color) {
                 } else {
                     (char::from(base).to_string(), dim(fg(color)))
                 };
+                let style = if at == Some(pos) {
+                    chip(style.fg.unwrap_or(color))
+                } else {
+                    style
+                };
                 cv.put(y, x, &text, style);
                 if let (Some(row), Some(q)) = (q_row, qual) {
                     let style = if clipped {
@@ -280,4 +295,74 @@ fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color) {
     }
     let arrow = if l.record.is_reverse() { "◀" } else { "▶" };
     cv.put(y, X0 - 2, arrow, fg(color));
+    // A read that runs on from the previous block or into the next is marked where it wraps.
+    if l.cells.range(..start).next_back().is_some() {
+        cv.put(y, X0, "⋯", faint());
+    }
+    if l.cells.range(end + 1..).next().is_some() {
+        cv.put(y, col(end) + 2, "⋯", faint());
+    }
+}
+
+/// Each record's base at `at`, with its quality and whether it matches the reference.
+pub fn at_rows(cv: &mut Canvas, t: &Template, at: &(String, u64), color: Color) {
+    let (contig, pos) = at;
+    divider(cv, &format!("at {contig}:{}", thousands(*pos)));
+    let mut any = false;
+    for r in t
+        .records
+        .iter()
+        .filter(|r| r.is_mapped() && r.contig.as_deref() == Some(contig.as_str()))
+    {
+        let l = lane(r);
+        let Some(cell) = l.cells.get(pos).copied() else {
+            continue;
+        };
+        any = true;
+        let y = cv.row();
+        cv.put(y, 2, &record_label(r), bold());
+        cv.put(y, X0 - 2, if r.is_reverse() { "◀" } else { "▶" }, fg(color));
+        let x = match cell {
+            Cell::Base {
+                base,
+                qual,
+                mismatch,
+                clipped,
+            } => {
+                let style = if mismatch {
+                    chip(base_style(base).fg.unwrap_or(Color::Red))
+                } else {
+                    bold().fg(color)
+                };
+                let x = cv.put(y, X1, &format!(" {} ", char::from(base)), style);
+                let x = match qual {
+                    Some(q) => cv.put(
+                        y,
+                        x + 2,
+                        &format!("Q{q}"),
+                        qual_style(f64::from(q), f64::from(q.max(30))),
+                    ),
+                    None => x,
+                };
+                let (word, style) = if clipped {
+                    ("soft-clipped", faint())
+                } else if mismatch {
+                    ("mismatch", fg(Color::Red))
+                } else {
+                    ("matches", faint())
+                };
+                cv.put(y, x + 2, word, style)
+            }
+            Cell::Deleted => cv.put(y, X1, " ─  deleted", bold().fg(Color::Red)),
+            Cell::Skipped => cv.put(y, X1, " ┄  spliced", faint()),
+        };
+        if let Some(bases) = l.insertions.get(pos) {
+            let text = String::from_utf8_lossy(bases).into_owned();
+            cv.put(y, x + 2, &format!("▾{text} inserted before"), fg(PURPLE));
+        }
+    }
+    if !any {
+        let y = cv.row();
+        cv.put(y, 2, "no alignment covers this position", faint());
+    }
 }

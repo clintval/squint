@@ -22,7 +22,7 @@ cd - > /dev/null
 
 pair='HISEQ1:18:H8VC6ADXX:2:2115:3366:92529'
 samtools view -h "$work/egfr.bam" | grep -e '^@' -e "$pair" | squint | image 'A read pair in EGFR' egfr-pair
-samtools view -h "$work/egfr.bam" | grep -e '^@' -e "$pair" | squint --bases | image 'The EGFR pair base by base' egfr-bases
+samtools view -h "$work/egfr.bam" | grep -e '^@' -e "$pair" | squint --bases --at 'chr7:55,201,000' | image 'The EGFR pair base by base' egfr-bases
 samtools view "$work/egfr.bam" | squint --oneline -n 8 | image 'One line per template' oneline
 
 read='m84039_230928_213653_s3/134873676/ccs'

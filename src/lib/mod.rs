@@ -51,6 +51,7 @@ pub struct Args {
     pub mod_threshold: f64,
     pub links: When,
     pub bases: bool,
+    pub at: Option<(String, u64)>,
 }
 
 /// Whether to write ANSI colors, honoring `NO_COLOR` in auto mode.
@@ -83,6 +84,7 @@ pub fn run(args: &Args) -> Result<()> {
         mod_threshold: args.mod_threshold,
         lengths: input.header.lengths.clone(),
         bases: args.bases,
+        at: args.at.clone(),
         igv: match args.links {
             When::Never => None,
             When::Auto if !io::stdout().is_terminal() => None,

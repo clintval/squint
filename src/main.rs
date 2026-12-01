@@ -137,6 +137,11 @@ struct Cli {
     #[arg(long, overrides_with = "no_bases", verbatim_doc_comment)]
     bases: bool,
 
+    /// Mark a reference position, such as chr7:55,201,000, through each drawing and
+    /// list every record's base there with its quality.
+    #[arg(long, value_name = "LOCUS", value_parser = locus, verbatim_doc_comment)]
+    at: Option<(String, u64)>,
+
     /// Draw no bases section, overriding an earlier --bases.
     #[arg(long, overrides_with = "bases")]
     no_bases: bool,
@@ -183,6 +188,22 @@ struct Cli {
     /// For zsh: squint --completions zsh > ~/.zfunc/_squint
     #[arg(long, value_name = "SHELL", value_enum, verbatim_doc_comment)]
     completions: Option<clap_complete::Shell>,
+}
+
+fn locus(text: &str) -> Result<(String, u64), String> {
+    let (contig, pos) = text
+        .rsplit_once(':')
+        .ok_or_else(|| format!("a locus is CONTIG:POSITION, not {text:?}"))?;
+    let pos: u64 = pos
+        .replace(',', "")
+        .parse()
+        .map_err(|_| format!("the position in {text:?} is not a number"))?;
+    if contig.is_empty() || pos == 0 {
+        return Err(format!(
+            "a locus is CONTIG:POSITION with a 1-based position, not {text:?}"
+        ));
+    }
+    Ok((contig.to_string(), pos))
 }
 
 fn tag(text: &str) -> Result<String, String> {
@@ -408,6 +429,7 @@ fn main() -> Result<(), Error> {
         mod_threshold: cli.mod_threshold,
         links: cli.links,
         bases: cli.bases && !cli.no_bases,
+        at: cli.at,
     };
 
     match run(&args) {
