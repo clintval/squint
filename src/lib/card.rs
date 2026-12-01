@@ -217,6 +217,7 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
     let width = cv.width();
     let room = width.saturating_sub(VALUE_X + 2);
     let mut partners: Vec<String> = Vec::new();
+    let mut last_group = None;
     for tag in &shown {
         if partners.contains(tag) {
             continue;
@@ -237,6 +238,11 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
             values::value(field, render, room, Color::Blue)
         };
         spans(cv, y, VALUE_X, &drawn);
+        let group = opts.group(tag, field.kind);
+        if last_group != Some(group) {
+            last_group = Some(group);
+            crate::view::group_name(cv, y, group);
+        }
         if !render.is_sequence() {
             continue;
         }

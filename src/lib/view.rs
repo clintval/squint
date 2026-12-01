@@ -6,7 +6,7 @@ use ratatui_core::style::{Color, Style};
 use unicode_width::UnicodeWidthStr;
 
 use crate::canvas::Canvas;
-use crate::dictionary::{Dictionary, Render};
+use crate::dictionary::{Dictionary, Group, Render};
 use crate::frame::{divider, frame, spans};
 use crate::glyphs::{
     PURPLE, base_style, bold, compact, contig_chip, contig_style, dim, faint, fg, human_bp,
@@ -43,25 +43,46 @@ impl Options {
     }
 
     /// The tags of `records` to show, in order, families included.
+    /// The tags to list, by group, then alphabetically with each quality tag after its bases.
     pub fn shown_tags(&self, records: &[&Record]) -> Vec<String> {
-        let mut present: Vec<String> = Vec::new();
+        let mut present: Vec<(String, char)> = Vec::new();
         for r in records {
             for f in &r.fields {
-                if !present.contains(&f.tag) {
-                    present.push(f.tag.clone());
+                if !present.iter().any(|(t, _)| *t == f.tag) {
+                    present.push((f.tag.clone(), f.kind));
                 }
             }
         }
-        match &self.tags {
+        let mut shown: Vec<(String, char)> = match &self.tags {
             TagChoice::None => Vec::new(),
             TagChoice::All => present,
             TagChoice::Only(wanted) => self
                 .dictionary()
                 .family(wanted, &self.programs)
                 .into_iter()
-                .filter(|t| present.contains(t))
+                .filter_map(|t| present.iter().find(|(p, _)| *p == t).cloned())
                 .collect(),
-        }
+        };
+        shown.sort_by_cached_key(|(tag, kind)| {
+            let entry = self.dictionary().lookup(tag, *kind, &self.programs);
+            let partner = entry
+                .filter(|e| e.render.is_quality())
+                .and_then(|e| e.pair.clone());
+            let base = partner.clone().unwrap_or_else(|| tag.clone());
+            (
+                self.group(tag, *kind),
+                base.to_ascii_lowercase(),
+                base,
+                partner.is_some(),
+            )
+        });
+        shown.into_iter().map(|(tag, _)| tag).collect()
+    }
+
+    pub fn group(&self, tag: &str, kind: char) -> Group {
+        self.dictionary()
+            .lookup(tag, kind, &self.programs)
+            .map_or(Group::Other, |e| e.group)
     }
 
     pub fn label(&self, tag: &str, kind: char) -> (String, Render) {
@@ -779,54 +800,90 @@ fn record_row(cv: &mut Canvas, r: &Record, color: Color, width: usize) {
     spans(cv, y, x, &words);
 }
 
+/// A group's name at the right of row `y`, when the values leave room for it.
+pub fn group_name(cv: &mut Canvas, y: usize, group: Group) {
+    let name = group.label();
+    let x = cv.width().saturating_sub(2 + name.width());
+    if (x.saturating_sub(1)..x + name.width()).all(|c| cv.symbol(y, c) == " ") {
+        cv.put(y, x, name, dim(faint()));
+    }
+}
+
+/// Tag values with a column per record, wrapped into blocks when the records do not fit side by side.
 fn tag_matrix(cv: &mut Canvas, records: &[&Record], tags: &[String], opts: &Options, color: Color) {
+    const MIN_COLUMN: usize = 16;
     let width = cv.width();
     let x0 = 36;
-    let colw = (width.saturating_sub(2 + x0) / records.len().max(1)).max(8);
-    let y = cv.row();
-    for (i, r) in records.iter().enumerate() {
-        cv.put(
-            y,
-            x0 + i * colw,
-            &record_label(r),
-            bold().fg(Color::DarkGray),
-        );
-    }
-    for tag in tags {
+    let room = width.saturating_sub(2 + x0);
+    let per_block = (room / MIN_COLUMN).max(1);
+    let blocks = records.len().div_ceil(per_block);
+    let per_block = records.len().div_ceil(blocks.max(1)).max(1);
+    let colw = (room / per_block).max(8);
+    let labels: Vec<String> = records.iter().map(|r| record_label(r)).collect();
+    let repeated = labels
+        .iter()
+        .enumerate()
+        .any(|(i, l)| labels[..i].contains(l));
+    for (b, block) in records.chunks(per_block).enumerate() {
+        if b > 0 {
+            cv.row();
+        }
         let y = cv.row();
-        cv.put(y, 2, tag, bold());
-        let kind = records
-            .iter()
-            .find_map(|r| r.field(tag))
-            .map_or('Z', |f| f.kind);
-        let (label, render) = opts.label(tag, kind);
-        let room = x0 - 7;
-        let label = if label.width() > room {
-            format!("{}…", label.chars().take(room - 1).collect::<String>())
-        } else {
-            label
-        };
-        cv.put(y, 5, &label, faint());
-        let values: Vec<Option<&str>> = records
-            .iter()
-            .map(|r| r.field(tag).map(|f| f.value.as_str()))
-            .collect();
-        let same = records.len() > 1 && values.windows(2).all(|w| w[0] == w[1]);
-        for (i, r) in records.iter().enumerate() {
-            let cx = x0 + i * colw;
-            match r.field(tag) {
-                None => {
-                    cv.put(y, cx, "·", dim(faint()));
-                }
-                Some(f) => {
-                    let mut drawn = values::value(f, render, colw - 1, color);
-                    if same {
-                        for (_, style) in &mut drawn {
-                            *style = dim(*style);
-                        }
+        let y_locus = repeated.then(|| cv.row());
+        for (i, r) in block.iter().enumerate() {
+            let x = x0 + i * colw;
+            cv.put(y, x, &record_label(r), bold().fg(Color::DarkGray));
+            if let (Some(yl), Some(contig)) = (y_locus, r.contig.as_deref()) {
+                let locus = format!("{contig}:{}", thousands(r.pos));
+                let shown = values::fit(vec![(locus, faint())], colw - 1);
+                spans(cv, yl, x, &shown);
+            }
+        }
+        let mut last_group = None;
+        for tag in tags {
+            let y = cv.row();
+            cv.put(y, 2, tag, bold());
+            let kind = records
+                .iter()
+                .find_map(|r| r.field(tag))
+                .map_or('Z', |f| f.kind);
+            let (label, render) = opts.label(tag, kind);
+            let label_room = x0 - 7;
+            let label = if label.width() > label_room {
+                format!(
+                    "{}…",
+                    label.chars().take(label_room - 1).collect::<String>()
+                )
+            } else {
+                label
+            };
+            cv.put(y, 5, &label, faint());
+            let values: Vec<Option<&str>> = records
+                .iter()
+                .map(|r| r.field(tag).map(|f| f.value.as_str()))
+                .collect();
+            let same = records.len() > 1 && values.windows(2).all(|w| w[0] == w[1]);
+            for (i, r) in block.iter().enumerate() {
+                let cx = x0 + i * colw;
+                match r.field(tag) {
+                    None => {
+                        cv.put(y, cx, "·", dim(faint()));
                     }
-                    spans(cv, y, cx, &drawn);
+                    Some(f) => {
+                        let mut drawn = values::value(f, render, colw - 1, color);
+                        if same {
+                            for (_, style) in &mut drawn {
+                                *style = dim(*style);
+                            }
+                        }
+                        spans(cv, y, cx, &drawn);
+                    }
                 }
+            }
+            let group = opts.group(tag, kind);
+            if last_group != Some(group) {
+                last_group = Some(group);
+                group_name(cv, y, group);
             }
         }
     }

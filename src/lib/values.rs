@@ -6,7 +6,7 @@ use unicode_width::UnicodeWidthStr;
 use crate::dictionary::Render;
 use crate::glyphs::{
     SPARK, base_style, bold, compact, contig_chip, dim, faint, fg, plain, qual_stats, qual_style,
-    spark,
+    spark, thousands,
 };
 use crate::record::Field;
 
@@ -30,6 +30,7 @@ pub fn value(field: &Field, render: Render, width: usize, accent: Color) -> Span
         (_, Render::Md) => md(&field.value),
         (_, Render::Mod) if field.kind == 'Z' => modifications(&field.value),
         (_, Render::Sa) => sa(&field.value, accent),
+        (_, Render::Hits) => hits(&field.value, accent),
         (_, r) if r.is_quality() => quals(&field.value, width),
         (_, r) if r.is_sequence() => seq(&field.value, Color::Green),
         ('B', _) => array(field, width),
@@ -223,6 +224,38 @@ fn sa(text: &str, accent: Color) -> Spans {
     out
 }
 
+/// Alternative hits, `chr,±pos,CIGAR,NM` with XB's score and MAPQ after, led by their count.
+fn hits(text: &str, accent: Color) -> Spans {
+    let parts: Vec<Vec<&str>> = text
+        .split(';')
+        .filter(|p| !p.is_empty())
+        .map(|p| p.split(',').collect())
+        .collect();
+    if parts.iter().any(|cols| cols.len() < 4) {
+        return vec![(text.to_string(), plain())];
+    }
+    let mut out = vec![(format!("{}× ", parts.len()), faint())];
+    for (i, cols) in parts.iter().enumerate() {
+        if i > 0 {
+            out.push(("  ".into(), plain()));
+        }
+        let (reverse, pos) = match cols[1].strip_prefix('-') {
+            Some(pos) => (true, pos),
+            None => (false, cols[1].trim_start_matches('+')),
+        };
+        out.push((if reverse { "◀" } else { "▶" }.into(), fg(accent)));
+        let (chip, style) = contig_chip(cols[0]);
+        out.push((chip.trim().to_string(), style));
+        let pos = pos.parse::<u64>().map_or(pos.to_string(), thousands);
+        out.push((format!(":{pos}"), plain()));
+        out.push((format!(" NM{}", cols[3]), faint()));
+        if let Some(score) = cols.get(4) {
+            out.push((format!(" AS{score}"), faint()));
+        }
+    }
+    out
+}
+
 pub fn seq(text: &str, color: Color) -> Spans {
     text.chars()
         .map(|c| {
@@ -306,6 +339,15 @@ mod tests {
         assert_eq!(
             text(&value(&mm, Render::Mod, 80, Color::Blue)),
             "C+h? ×3  C+m? ×4"
+        );
+    }
+
+    #[test]
+    fn alternative_hits_are_counted_and_placed() {
+        let xa = field("XA", 'Z', "chr8,+42659,100M,1;chrX,-1234,50M50S,2;");
+        assert_eq!(
+            text(&value(&xa, Render::Hits, 80, Color::Blue)),
+            "2× ▶chr8:42,659 NM1  ◀chrX:1,234 NM2"
         );
     }
 

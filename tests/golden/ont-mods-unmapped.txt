@@ -6,20 +6,20 @@
 │ 5hmC              ▃    ▂                          ▃  ▂ ▂          ▂ ▃    ▁           0/8 ≥ 0.5   │
 │ 5mC               ▂    ▁                          ▆  ▇ ▇          ▄ ▅    █           5/8 ≥ 0.5   │
 ├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
-│ RG read group                           modbam.unmapped                                          │
-│ qs subread start                        10                                                       │
-│ ns signal samples                       1542                                                     │
-│ ts TSO bases trimmed                    0                                                        │
-│ mx read mux                             4                                                        │
-│ ch channel                              442                                                      │
-│ st substitution tag                     2022-08-18T14:16:10.445+00:00                            │
-│ du read duration, seconds               0.3855                                                   │
-│ rn reverse full passes                  6335                                                     │
-│ f5 source FAST5 file                    merged-merged.pod5                                       │
-│ sm signal scaling midpoint              94.241                                                   │
-│ sd signal scaling dispersion            26.357                                                   │
-│ sv scaling version                      quantile                                                 │
-│ mv move table                           309× ▃▁▁▁▁▁▂▁▂▁▁▁▁▂▁▁▂▁▂▁▂▂▁▁▁▂▁▂▁▁▁▂▁▁▁▂▂▁▂▂▂▁▁▁▂▁▂▁▂▂▂ │
+│ RG read group                           modbam.unmapped                         barcodes and IDs │
+│ rn reverse full passes                  6335                                           consensus │
+│ ML modification probabilities           16× ▃▂▃▂▂▂▃▁▁▁▆▇▇▄▆█                       modifications │
 │ MM base modifications                   C+h? ×8  C+m? ×8                                         │
-│ ML modification probabilities           16× ▃▂▃▂▂▂▃▁▁▁▆▇▇▄▆█                                     │
+│ ts TSO bases trimmed                    0                                          original data │
+│ ch channel                              442                                           instrument │
+│ du read duration, seconds               0.3855                                                   │
+│ f5 source FAST5 file                    merged-merged.pod5                                       │
+│ mv move table                           309× ▃▁▁▁▁▁▂▁▂▁▁▁▁▂▁▁▂▁▂▁▂▂▁▁▁▂▁▂▁▁▁▂▁▁▁▂▂▁▂▂▂▁▁▁▂▁▂▁▂▂▂ │
+│ mx read mux                             4                                                        │
+│ ns signal samples                       1542                                                     │
+│ qs subread start                        10                                                       │
+│ sd signal scaling dispersion            26.357                                                   │
+│ sm signal scaling midpoint              94.241                                                   │
+│ st substitution tag                     2022-08-18T14:16:10.445+00:00                            │
+│ sv scaling version                      quantile                                                 │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

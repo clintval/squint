@@ -11,12 +11,12 @@
 │ R2       ◀ chr7:55,191,808     ●60  70M2D80M         NM 3     AS 131    147  proper              │
 ├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
 │                                   R1                             R2                              │
-│ NM edit distance                  2                              3                               │
-│ MD mismatch and deletion string   60G86                          70^AG50T29                      │
-│ AS alignment score                139                            131                             │
-│ XS suboptimal alignment score     23                             0                               │
+│ AS alignment score                139                            131                   alignment │
 │ MC mate CIGAR                     70M2D80M                       2S98M1I49M                      │
+│ MD mismatch and deletion string   60G86                          70^AG50T29                      │
 │ MQ mate MAPQ                      60                             60                              │
-│ RG read group                     NA12878.L1                     NA12878.L1                      │
+│ NM edit distance                  2                              3                               │
+│ XS suboptimal alignment score     23                             0                               │
+│ RG read group                     NA12878.L1                     NA12878.L1     barcodes and IDs │
 │ OQ original base qualities        ███▅▃▅██▁█▃▁█▅█████▁████▅▅▃▃▃▅ ▃██▁▃██▅█▅██▅█▅▅██▃▃▅███▅▅███▃  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

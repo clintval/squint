@@ -4,10 +4,10 @@
 │ SEQ    GGAGGTGGAGCACGAGCGTACGCGTTAGGACCCGAAAGATGGTGAACTATGCCTGGGCAGGGCGAAGCCAGAGG  74 bp         │
 │ QUAL   ▇▇▇▇▇▇███████▇▄████████▇█████▇███████████████▇█████▄████▇█████▇▅█▆██▇▇▄▄▅▅  median Q36    │
 ├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
-│ CB cell barcode, corrected              CGTGGTTG-ATCATTCC-CTGGCATA                               │
+│ CB cell barcode, corrected              CGTGGTTG-ATCATTCC-CTGGCATA              barcodes and IDs │
 │ CY cell barcode quality                 ███████▇ ██▇███▇▆ ████████                               │
+│ RG read group                           splitseq                                                 │
 │ RX UMI bases                            TAATATCTTA                                               │
 │ QX UMI quality                          ▅▅▇▇▇█████                                               │
-│ RG read group                           splitseq                                                 │
 │ ZS demux provenance                     {"v": 1, "outcome": "assigned", "sample": "N701_N504", … │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

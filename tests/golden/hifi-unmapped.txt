@@ -4,23 +4,23 @@
 │ SEQ    CAGGAAACAGCTATGACCAGGCATGAGCTA … 8,140 bp …   AAAGCCTTCTGGACTGGCCGTCGTTTTTAC  8,200 bp    │
 │ QUAL   ▇▇▇▇▆▆▇▇▇▇▆▆▇▇▆▇▇▇▇▇▇▇▇▇▆▆▆▆▇▆▆▇▇▇▇▇▆▆▆▆▆▆▆▆▅▆▆▅▆▆▆▆▆▆▆▆▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅  median Q69  │
 ├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
+│ bc barcode pair indices                 [18, 58]                                barcodes and IDs │
+│ bl leading barcode, clipped             GGTAGCACACGCACTGAGATA                                    │
+│ ql leading barcode quality              ▆█▇▇▇▆██████▇█▇█▅▇███                                    │
+│ bq barcode score                        100                                                      │
+│ bt trailing barcode, clipped            ATCTGATAGAGTGTGTCTAC                                     │
+│ qt trailing barcode quality             ▆▆▄▇▆█▇█▆█▆█▆█▆▆▇▇██                                     │
 │ bx clipped barcode lengths              [21, 20]                                                 │
-│ ec effective coverage                   7.8724                                                   │
+│ ls clipped data blob                    149× ▅▄▂▂▄▄▅▄▄▅▅▄▄▄▄▄▄▅▅▃▃▃▃▃▃▃▄▄▅▅▃▄▄▄▅▅▃▃▃▃▃▃▃▅▄▃▃▃▃▃▃ │
+│ RG read group                           a3ad8378/18--58                                          │
+│ ec effective coverage                   7.8724                                         consensus │
+│ cx local context flags                  12                                            instrument │
 │ np passes                               8                                                        │
+│ qe subread end                          8221                                                     │
+│ qs subread start                        21                                                       │
 │ rq predicted accuracy                   0.994627                                                 │
 │ sn signal-to-noise, ACGT                {"A": 11.69, "C": 18.15, "G": 4.91, "T": 8.02}           │
 │ we end frame                            7154097                                                  │
 │ ws start frame                          142                                                      │
 │ zm ZMW hole number                      127                                                      │
-│ qs subread start                        21                                                       │
-│ qe subread end                          8221                                                     │
-│ bc barcode pair indices                 [18, 58]                                                 │
-│ bq barcode score                        100                                                      │
-│ cx local context flags                  12                                                       │
-│ bl leading barcode, clipped             GGTAGCACACGCACTGAGATA                                    │
-│ ql leading barcode quality              ▆█▇▇▇▆██████▇█▇█▅▇███                                    │
-│ bt trailing barcode, clipped            ATCTGATAGAGTGTGTCTAC                                     │
-│ qt trailing barcode quality             ▆▆▄▇▆█▇█▆█▆█▆█▆▆▇▇██                                     │
-│ ls clipped data blob                    149× ▅▄▂▂▄▄▅▄▄▅▅▄▄▄▄▄▄▅▅▃▃▃▃▃▃▃▄▄▅▅▃▄▄▄▅▅▃▃▃▃▃▃▃▅▄▃▃▃▃▃▃ │
-│ RG read group                           a3ad8378/18--58                                          │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

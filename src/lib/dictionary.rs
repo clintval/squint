@@ -18,6 +18,8 @@ pub enum Render {
     Cigar,
     Md,
     Sa,
+    /// Alternative hits, as in bwa's XA and XB.
+    Hits,
     Json,
     Mod,
     Other,
@@ -33,6 +35,7 @@ impl Render {
             "cigar" => Self::Cigar,
             "md" => Self::Md,
             "sa" => Self::Sa,
+            "hits" => Self::Hits,
             "json" => Self::Json,
             "mod" => Self::Mod,
             _ => Self::Other,
@@ -48,6 +51,47 @@ impl Render {
     }
 }
 
+/// What a tag is about; tags are listed by group, in this order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Group {
+    Alignment,
+    Identity,
+    Consensus,
+    Mods,
+    Annotation,
+    Original,
+    Platform,
+    Other,
+}
+
+impl Group {
+    fn parse(text: &str) -> Self {
+        match text {
+            "alignment" => Self::Alignment,
+            "identity" => Self::Identity,
+            "consensus" => Self::Consensus,
+            "mods" => Self::Mods,
+            "annotation" => Self::Annotation,
+            "original" => Self::Original,
+            "platform" => Self::Platform,
+            _ => Self::Other,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Alignment => "alignment",
+            Self::Identity => "barcodes and IDs",
+            Self::Consensus => "consensus",
+            Self::Mods => "modifications",
+            Self::Annotation => "annotation",
+            Self::Original => "original data",
+            Self::Platform => "instrument",
+            Self::Other => "other",
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub tag: String,
@@ -56,6 +100,7 @@ pub struct Entry {
     pub label: String,
     pub render: Render,
     pub pair: Option<String>,
+    pub group: Group,
 }
 
 impl Entry {
@@ -78,13 +123,14 @@ impl Dictionary {
         let mut lines = table.lines();
         let header: Vec<&str> = lines.next().unwrap_or_default().split('\t').collect();
         let col = |name: &str| header.iter().position(|h| *h == name);
-        let (tag, kind, program, label, render, pair) = (
+        let (tag, kind, program, label, render, pair, group) = (
             col("tag"),
             col("type"),
             col("program"),
             col("label"),
             col("render"),
             col("pair"),
+            col("group"),
         );
         let entries = lines
             .filter(|line| !line.trim().is_empty())
@@ -98,6 +144,7 @@ impl Dictionary {
                     label: get(label).to_string(),
                     render: Render::parse(get(render)),
                     pair: Some(get(pair).to_string()).filter(|p| !p.is_empty()),
+                    group: Group::parse(get(group)),
                 }
             })
             .collect();
