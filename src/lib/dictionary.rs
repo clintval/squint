@@ -64,24 +64,6 @@ impl Entry {
     }
 }
 
-/// The entry chosen for a tag, and whether other tools give the tag another meaning.
-#[derive(Clone, Copy, Debug)]
-pub struct Resolved<'a> {
-    pub entry: &'a Entry,
-    pub ambiguous: bool,
-}
-
-impl Resolved<'_> {
-    /// The label, naming the program when the tag means different things in different tools.
-    pub fn label(&self) -> String {
-        if self.ambiguous && !self.entry.program.is_empty() {
-            format!("{} ({})", self.entry.label, self.entry.program)
-        } else {
-            self.entry.label.clone()
-        }
-    }
-}
-
 pub struct Dictionary {
     entries: Vec<Entry>,
 }
@@ -123,15 +105,12 @@ impl Dictionary {
     }
 
     /// The entry for `tag` holding a value of SAM type `kind`, given the file's programs.
-    pub fn lookup(&self, tag: &str, kind: char, programs: &[String]) -> Option<Resolved<'_>> {
-        let all: Vec<&Entry> = self.entries.iter().filter(|e| e.tag == tag).collect();
-        let ambiguous = all
+    pub fn lookup(&self, tag: &str, kind: char, programs: &[String]) -> Option<&Entry> {
+        let typed: Vec<&Entry> = self
+            .entries
             .iter()
-            .map(|e| e.label.as_str())
-            .collect::<std::collections::HashSet<_>>()
-            .len()
-            > 1;
-        let typed: Vec<&Entry> = all.iter().copied().filter(|e| e.accepts(kind)).collect();
+            .filter(|e| e.tag == tag && e.accepts(kind))
+            .collect();
         let from_program = typed.iter().copied().find(|e| {
             !e.program.is_empty() && programs.iter().any(|p| p.eq_ignore_ascii_case(&e.program))
         });
@@ -144,13 +123,7 @@ impl Dictionary {
         from_program
             .or(spec)
             .or(only)
-            .map(|entry| Resolved { entry, ambiguous })
-            .or_else(|| {
-                typed.first().map(|entry| Resolved {
-                    entry,
-                    ambiguous: true,
-                })
-            })
+            .or_else(|| typed.first().copied())
     }
 
     /// The requested tags, each followed by its family: the tag holding its
@@ -189,25 +162,27 @@ mod tests {
     fn the_header_chooses_between_meanings() {
         let d = Dictionary::builtin();
         let bwa = d.lookup("XS", 'i', &programs(&["bwa"])).unwrap();
-        assert_eq!(bwa.entry.program, "bwa");
-        assert!(bwa.label().ends_with("(bwa)"));
+        assert_eq!(bwa.program, "bwa");
         let star = d.lookup("XS", 'A', &programs(&["star"])).unwrap();
-        assert_eq!(star.entry.program, "STAR");
+        assert_eq!(star.program, "STAR");
+        let ms = d
+            .lookup("ms", 'i', &programs(&["fgbio", "samtools"]))
+            .unwrap();
+        assert_eq!(ms.program, "samtools");
     }
 
     #[test]
-    fn the_spec_meaning_has_no_program_suffix() {
+    fn the_spec_meaning_wins_without_a_header() {
         let d = Dictionary::builtin();
         let nm = d.lookup("NM", 'i', &[]).unwrap();
-        assert_eq!(nm.entry.program, "");
-        assert_eq!(nm.label(), nm.entry.label);
+        assert_eq!(nm.program, "");
     }
 
     #[test]
     fn the_type_settles_a_headerless_file() {
         let d = Dictionary::builtin();
         let zs = d.lookup("ZS", 'Z', &[]).unwrap();
-        assert_eq!(zs.entry.render, Render::Json);
+        assert_eq!(zs.render, Render::Json);
     }
 
     #[test]

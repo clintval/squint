@@ -67,8 +67,8 @@ impl Options {
     pub fn label(&self, tag: &str, kind: char) -> (String, Render) {
         self.dictionary()
             .lookup(tag, kind, &self.programs)
-            .map_or((String::new(), Render::Other), |r| {
-                (r.label(), r.entry.render)
+            .map_or((String::new(), Render::Other), |e| {
+                (e.label.clone(), e.render)
             })
     }
 }
@@ -225,12 +225,7 @@ fn axis(cv: &mut Canvas, panels: &[Panel], label_row: usize, axis_row: usize) {
     let gray = faint();
     for (i, p) in panels.iter().enumerate() {
         let (chip, chip_style) = contig_chip(&p.contig);
-        let mut x = if i == 0 {
-            cv.put(label_row, 1, &chip, chip_style);
-            p.x0.saturating_sub(1)
-        } else {
-            cv.put(label_row, p.x0, &chip, chip_style) + 1
-        };
+        let mut x = cv.put(label_row, p.x0, &chip, chip_style) + 1;
         cv.put(axis_row, p.x0, &"─".repeat(p.x1 - p.x0 + 1), gray);
         let step = tick_step(p.bases_per_col(), 11);
         let first = (p.lo.div_euclid(step) + 1) * step;

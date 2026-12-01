@@ -220,7 +220,7 @@ cM	i	fgbio	consensus depth, min	Minimum number of raw reads contributing to any 
 ma	Z	fgbio	mate amplicon ID	Identifier of the amplicon assigned to the mate.	text		high	https://github.com/fulcrumgenomics/fgbio/blob/HEAD/src/main/scala/com/fulcrumgenomics/util/AssignPrimers.scala
 MI	Z	fgbio	molecular identifier	Molecule ID from grouping, with /A or /B appended for the two strands under the paired strategy.	text		medium	https://fulcrumgenomics.github.io/fgbio/tools/latest/GroupReadsByUmi.html
 mp	Z	fgbio	mate primer coordinates	Genomic coordinates of the primer assigned to the mate.	text		high	https://github.com/fulcrumgenomics/fgbio/blob/HEAD/src/main/scala/com/fulcrumgenomics/util/AssignPrimers.scala
-ms	i	fgbio	mate score	Sum of the mate's base qualities, as used by samtools markdup.	score		high	https://github.com/fulcrumgenomics/fgbio/blob/HEAD/src/main/scala/com/fulcrumgenomics/bam/Bams.scala
+ms	i	samtools	mate score	Sum of the mate's base qualities, added by fixmate -m and used by markdup.	score		high	https://www.htslib.org/doc/samtools-fixmate.html
 ra	Z	fgbio	amplicon ID	Identifier of the amplicon assigned to this read.	text		high	https://github.com/fulcrumgenomics/fgbio/blob/HEAD/src/main/scala/com/fulcrumgenomics/util/AssignPrimers.scala
 rp	Z	fgbio	primer coordinates	Genomic coordinates of the primer assigned to this read.	text		high	https://github.com/fulcrumgenomics/fgbio/blob/HEAD/src/main/scala/com/fulcrumgenomics/util/AssignPrimers.scala
 rr	Z	fgbio	consensus reject reason	Reason the raw read was rejected during consensus calling.	text		high	https://github.com/fulcrumgenomics/fgbio/blob/HEAD/src/main/scala/com/fulcrumgenomics/umi/UmiConsensusCaller.scala
@@ -253,7 +253,7 @@ cM	i	fgumi	consensus depth, min	Minimum number of raw reads contributing to any 
 ct	B:s	fgumi	per-base converted C	Number of converted cytosines at each base of the consensus, for EM-seq or bisulfite data.	array		high	https://github.com/fulcrumgenomics/fgumi/blob/HEAD/crates/fgumi-tag/src/tag.rs
 cu	B:s	fgumi	per-base unconverted C	Number of unconverted cytosines at each base of the consensus, for EM-seq or bisulfite data.	array		high	https://github.com/fulcrumgenomics/fgumi/blob/HEAD/crates/fgumi-tag/src/tag.rs
 MI	Z	fgumi	molecular identifier	Molecule ID from grouping, with /A or /B appended for the two strands under the paired strategy.	text		medium	https://github.com/fulcrumgenomics/fgumi/blob/HEAD/crates/fgumi-tag/src/tag.rs
-ms	i	fgumi	mate score	Sum of the mate's base qualities, as used by samtools markdup.	score		high	https://github.com/fulcrumgenomics/fgumi/blob/HEAD/crates/fgumi-tag/src/tag.rs
+ms	i	fgbio	mate score	Sum of the mate's base qualities, as used by samtools markdup.	score		high	https://github.com/fulcrumgenomics/fgbio/blob/HEAD/src/main/scala/com/fulcrumgenomics/bam/Bams.scala
 ob	Z	fgumi	barcode bases, raw	Original barcode bases before error correction.	seq		high	https://github.com/fulcrumgenomics/fgumi/blob/HEAD/crates/fgumi-tag/src/tag.rs
 rw	Z	fgumi	realign window	Genomic window spanned by a consensus read's raw reads, as contig:start-end:strand.	text		high	https://github.com/fulcrumgenomics/fgumi/blob/HEAD/crates/fgumi-tag/src/tag.rs
 tc	Z	fgumi	template-coordinate key	Template-coordinate sort key of the primary alignments, carried by secondary and supplementary records.	text		high	https://github.com/fulcrumgenomics/fgumi/blob/HEAD/crates/fgumi-tag/src/tag.rs
@@ -323,7 +323,7 @@ cs	Z	minimap2	difference string	Difference string encoding matches, substitution
 de	f	minimap2	gap-compressed divergence	Gap-compressed per-base sequence divergence.	float		high	https://lh3.github.io/minimap2/minimap2.html
 ds	Z	minimap2	difference string, indels	Extension of the cs string that brackets bases marking uncertainty in indel positions.	other		high	https://github.com/lh3/minimap2/blob/HEAD/format.c
 dv	f	minimap2	approx. divergence	Approximate per-base sequence divergence.	float		high	https://lh3.github.io/minimap2/minimap2.html
-ms	i	minimap2	max segment DP score	DP score of the maximum scoring segment in the alignment.	score		high	https://lh3.github.io/minimap2/minimap2.html
+ms	i	fgumi	mate score	Sum of the mate's base qualities, as used by samtools markdup.	score		high	https://github.com/fulcrumgenomics/fgumi/blob/HEAD/crates/fgumi-tag/src/tag.rs
 nn	i	minimap2	ambiguous bases	Number of ambiguous bases in the alignment.	count		high	https://lh3.github.io/minimap2/minimap2.html
 rl	i	minimap2	repetitive seed length	Length of query regions harboring repetitive seeds.	count		high	https://lh3.github.io/minimap2/minimap2.html
 s1	i	minimap2	chaining score	Chaining score.	score		high	https://lh3.github.io/minimap2/minimap2.html
@@ -339,7 +339,7 @@ ct	Z	samtools	template CIGAR	Template CIGAR added by fixmate -c.	other		high	htt
 dc	i	samtools	duplicate count	Duplication count of the original primary read including itself, from markdup.	count		high	https://www.htslib.org/doc/samtools-markdup.html
 do	Z	samtools	original of duplicate	Name of the original read that this read duplicates, from markdup -t.	text		high	https://www.htslib.org/doc/samtools-markdup.html
 dt	Z	samtools	duplicate type	Duplicate type from markdup: SQ optical, LB library.	text		high	https://www.htslib.org/doc/samtools-markdup.html
-ms	i	samtools	mate score	Sum of the mate's base qualities, added by fixmate -m and used by markdup.	score		high	https://www.htslib.org/doc/samtools-fixmate.html
+ms	i	minimap2	max segment DP score	DP score of the maximum scoring segment in the alignment.	score		high	https://lh3.github.io/minimap2/minimap2.html
 di	i	skera	segment index	Position of this segment within the original CCS read.	int		high	https://pacbiofileformats.readthedocs.io/en/latest/BAM.html
 dl	i	skera	left segment adapter	Index of the segment adapter on the left flank, or -1.	int		high	https://pacbiofileformats.readthedocs.io/en/latest/BAM.html
 dr	i	skera	right segment adapter	Index of the segment adapter on the right flank, or -1.	int		high	https://pacbiofileformats.readthedocs.io/en/latest/BAM.html

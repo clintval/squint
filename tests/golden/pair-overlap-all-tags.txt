@@ -1,5 +1,5 @@
 ╭─ SRR13948565.1000001 ──────────────────────────────────────────────────────  FR   260 bp  2 rec ─╮
-│ chr7        55,191,700  +50          +100         +150          +200         +250     MAPQ       │
+│           chr7      55,191,750        +50         +100          +150         +200     MAPQ       │
 │          ───┴────────────┴─────────────┴────────────┴─────────────┴────────────┴─────            │
 │                                          ╭─────────╮ 39 bp overlap                               │
 │ R1         ╌━━━━━━━━━━━━━━━━T━━━━━━━━━▾━━━━━━━━━━━━▶                                  ● 60       │
@@ -14,7 +14,7 @@
 │ NM edit distance                  2                              3                               │
 │ MD mismatch and deletion string   60G86                          70^AG50T29                      │
 │ AS alignment score                139                            131                             │
-│ XS suboptimal alignment score (…  23                             0                               │
+│ XS suboptimal alignment score     23                             0                               │
 │ MC mate CIGAR                     70M2D80M                       2S98M1I49M                      │
 │ MQ mate MAPQ                      60                             60                              │
 │ RG read group                     NA12878.L1                     NA12878.L1                      │

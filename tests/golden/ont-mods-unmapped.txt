@@ -7,19 +7,19 @@
 │ 5mC               ▂    ▁                          ▆  ▇ ▇          ▄ ▅    █           5/8 ≥ 0.5   │
 ├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
 │ RG read group                           modbam.unmapped                                          │
-│ qs subread start (baz2bam)              10                                                       │
-│ ns signal samples (dorado)              1542                                                     │
-│ ts TSO bases trimmed (cellranger)       0                                                        │
-│ mx read mux (dorado)                    4                                                        │
-│ ch channel (dorado)                     442                                                      │
-│ st substitution tag (baz2bam)           2022-08-18T14:16:10.445+00:00                            │
-│ du read duration, seconds (dorado)      0.3855                                                   │
-│ rn reverse full passes (ccs)            6335                                                     │
+│ qs subread start                        10                                                       │
+│ ns signal samples                       1542                                                     │
+│ ts TSO bases trimmed                    0                                                        │
+│ mx read mux                             4                                                        │
+│ ch channel                              442                                                      │
+│ st substitution tag                     2022-08-18T14:16:10.445+00:00                            │
+│ du read duration, seconds               0.3855                                                   │
+│ rn reverse full passes                  6335                                                     │
 │ f5 source FAST5 file                    merged-merged.pod5                                       │
-│ sm signal scaling midpoint (dorado)     94.241                                                   │
-│ sd signal scaling dispersion (dorado)   26.357                                                   │
-│ sv scaling version (dorado)             quantile                                                 │
-│ mv move table (dorado)                  309× ▃▁▁▁▁▁▂▁▂▁▁▁▁▂▁▁▂▁▂▁▂▂▁▁▁▂▁▂▁▁▁▂▁▁▁▂▂▁▂▂▂▁▁▁▂▁▂▁▂▂▂ │
+│ sm signal scaling midpoint              94.241                                                   │
+│ sd signal scaling dispersion            26.357                                                   │
+│ sv scaling version                      quantile                                                 │
+│ mv move table                           309× ▃▁▁▁▁▁▂▁▂▁▁▁▁▂▁▁▂▁▂▁▂▂▁▁▁▂▁▂▁▁▁▂▁▁▁▂▂▁▂▂▂▁▁▁▂▁▂▁▂▂▂ │
 │ MM base modifications                   C+h? ×8  C+m? ×8                                         │
 │ ML modification probabilities           16× ▃▂▃▂▂▂▃▁▁▁▆▇▇▄▆█                                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -243,7 +243,7 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
         let pair = opts
             .dictionary()
             .lookup(tag, field.kind, &opts.programs)
-            .and_then(|e| e.entry.pair.clone());
+            .and_then(|e| e.pair.clone());
         if let Some(qtag) = pair.filter(|q| shown.contains(q))
             && let Some(qfield) = r.field(&qtag)
         {
