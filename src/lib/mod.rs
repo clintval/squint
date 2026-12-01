@@ -124,6 +124,9 @@ pub fn run(args: &Args) -> Result<()> {
         }
         for (i, template) in Templates::new(input).enumerate() {
             let template = template?;
+            if i > 0 && !args.oneline {
+                out.write_all(b"\n")?;
+            }
             let canvas = if args.oneline {
                 oneline::line(&template, opts.width)
             } else if let (Some(protocol), false) = (protocol, template.is_unmapped()) {

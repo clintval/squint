@@ -172,7 +172,7 @@ fn render(templates: &[Template], opts: &Options, theme: Theme, titled: bool) ->
     let drawings: Vec<Drawing> = templates
         .iter()
         .map(|t| {
-            let d = drawing(t, opts);
+            let d = drawing(t, opts, !titled);
             if titled || t.is_unmapped() {
                 return d;
             }
@@ -193,7 +193,8 @@ fn render(templates: &[Template], opts: &Options, theme: Theme, titled: bool) ->
         escape(&names.join(", ")),
         style(theme)
     );
-    if theme != Theme::Auto {
+    // Inline images stay transparent so the terminal's own background shows through.
+    if theme != Theme::Auto && titled {
         let _ = write!(
             out,
             r#"<rect width="100%" height="100%" fill="{}"/>"#,
@@ -209,13 +210,15 @@ fn render(templates: &[Template], opts: &Options, theme: Theme, titled: bool) ->
     out
 }
 
-fn drawing(t: &Template, opts: &Options) -> Drawing {
+/// One template's drawing; `inline` leaves out the MAPQ column, which the text rows below repeat.
+fn drawing(t: &Template, opts: &Options, inline: bool) -> Drawing {
     if t.is_unmapped() {
         return card(t, opts);
     }
     let orientation = t.orientation();
     let cls = class_of(orientation);
-    let plot_w = W_PX - LEFT - RIGHT;
+    let right = if inline { 24 } else { RIGHT };
+    let plot_w = W_PX - LEFT - right;
     let placed: Vec<Placed> = t
         .records
         .iter()
@@ -266,14 +269,18 @@ fn drawing(t: &Template, opts: &Options) -> Drawing {
             y + 5.0,
             mate.label()
         );
-        if *secondary {
+        let ghost =
+            !*secondary && in_panel.is_empty() && t.phantoms.iter().any(|ph| ph.mate == *mate);
+        if *secondary || ghost {
             let _ = write!(
                 s,
-                r#"<text class="ink" x="{}" y="{}" text-anchor="end">secondary</text>"#,
+                r#"<text class="ink" x="{}" y="{}" text-anchor="end">{}</text>"#,
                 LEFT - 40,
-                y + 15.0
+                y + 15.0,
+                if ghost { "mate" } else { "secondary" }
             );
-        } else {
+        }
+        if !*secondary {
             lane_ys.push((*mate, y));
             junction(&mut s, &in_panel, y, cls);
         }
@@ -292,18 +299,24 @@ fn drawing(t: &Template, opts: &Options) -> Drawing {
                 .find(|p| p.contains(&ph.contig, signed(ph.pos)))
             {
                 let (x0, x1) = (px(panel, signed(ph.pos)), px(panel, signed(ph.end()) + 1));
+                let (tip, tail, dx) = if ph.reverse {
+                    (x0, x1, 6.0)
+                } else {
+                    (x1, x0, -6.0)
+                };
                 let _ = write!(
                     s,
-                    r#"<rect class="ghost {cls}-line" x="{x0:.1}" y="{:.1}" width="{:.1}" height="12"/><text class="ink" x="{:.1}" y="{:.1}" text-anchor="middle">mate, from RNEXT, PNEXT and MC</text>"#,
-                    y - 6.0,
-                    x1 - x0,
-                    f64::midpoint(x0, x1),
-                    y + 20.0
+                    r#"<path class="ghost {cls}-line" d="M{tail:.1} {y} H{:.1}"/><path class="{cls}-line" fill="none" stroke-width="1.2" d="M{:.1} {:.1} L{tip:.1} {y} L{:.1} {:.1}"/>"#,
+                    tip + dx,
+                    tip + dx,
+                    y - 4.0,
+                    tip + dx,
+                    y + 4.0
                 );
             }
         }
-        let shown = in_panel.len();
-        for (k, (p, _)) in in_panel.iter().enumerate() {
+        let shown = if inline { 0 } else { in_panel.len() };
+        for (k, (p, _)) in in_panel.iter().take(shown).enumerate() {
             // Lanes hold a handful of alignments.
             #[allow(clippy::cast_precision_loss)]
             let gx = (W_PX - RIGHT + 20) as f64 + k as f64 * if shown > 2 { 16.0 } else { 34.0 };
@@ -314,12 +327,14 @@ fn drawing(t: &Template, opts: &Options) -> Drawing {
     if orientation == Orientation::Fr {
         overlap(&mut back, &mut s, t, &panels, &lane_ys, cls);
     }
-    let _ = write!(
-        s,
-        r#"<text class="ink" x="{}" y="{}">MAPQ</text>"#,
-        W_PX - RIGHT + 20,
-        ay + 16.0
-    );
+    if !inline {
+        let _ = write!(
+            s,
+            r#"<text class="ink" x="{}" y="{}">MAPQ</text>"#,
+            W_PX - RIGHT + 20,
+            ay + 16.0
+        );
+    }
     Drawing {
         body: back + &s,
         height: y - LANE + 30.0,

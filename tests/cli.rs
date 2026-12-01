@@ -220,6 +220,25 @@ fn limit_stops_early() {
 }
 
 #[test]
+fn templates_are_separated_by_a_blank_line() {
+    let mut input = String::new();
+    for name in ["pair-overlap", "lone-mate"] {
+        input.push_str(&fs::read_to_string(data(&format!("{name}.sam"))).unwrap());
+    }
+    let out = squint()
+        .args(["--color", "never", "-"])
+        .write_stdin(input)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert!(out.contains("╯\n\n╭─ SRR"));
+    assert!(!out.starts_with('\n'));
+}
+
+#[test]
 fn a_malformed_record_is_an_error() {
     squint()
         .args(["--color", "never", "-"])
