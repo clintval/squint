@@ -121,14 +121,14 @@ MIT License 2026 · Clint Valentine
 
 ## Introduction
 
-The tool `squint` draws each template, the records that share a read name, in its own box.
-Reads sit on a shared reference axis in their true orientations, with mismatches, indels, clips and base qualities drawn in place.
-Pairs facing each other are blue, mates on other contigs are cyan, and chrX, chrY and chrM get pink, blue and red chips.
-Long chimeric reads gain a read axis and a list of junctions, and base modifications from MM and ML become their own strip.
-Records stream through: neighbors that share a name are drawn together, and a mate drawn elsewhere is placed from RNEXT, PNEXT and MC.
-Proper pairs get a green check, and records that disagree with themselves or their mate, in the spirit of Picard's `ValidateSamFile`, get a problems section in red.
-Drawings are box drawing in color, honoring `NO_COLOR`.
-In a terminal, each locus is a link that opens the input file at that spot in a running IGV desktop.
+The tool `squint` draws each template, the records that share a read name, in its own box, with its reads on a shared reference axis.
+
+- **Reads** point in their true orientation, with mismatches, indels, clips and base qualities drawn in place.
+- **Colors** follow pair orientation, such as blue for FR and cyan for mates on other contigs, and chrX, chrY and chrM get pink, blue and red chips.
+- **Records** stream through: neighbors sharing a name are drawn together, and a missing mate is placed from RNEXT, PNEXT and MC.
+- **Checks** mark proper pairs with a green ✓ and list integrity problems in red, in the spirit of Picard's `ValidateSamFile`.
+- **Long reads** gain a read axis and a list of junctions, and MM and ML base modifications get their own strip.
+- **Links** open each locus in a running IGV desktop, in terminals that support them.
 
 ## Quick Start
 
