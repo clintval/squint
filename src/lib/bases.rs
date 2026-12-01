@@ -17,7 +17,8 @@ use crate::record::{Kind, Op, Record};
 use crate::template::Template;
 use crate::view::record_label;
 
-/// Where a wrapped read's continuation mark goes, left of its bases.
+/// Where a wrapped read's continuation mark goes, left of its bases, and where
+/// the overview's axis starts.
 const X0: usize = 11;
 /// Where bases start, leaving room for the continuation mark.
 const X1: usize = X0 + 2;
@@ -196,7 +197,14 @@ fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: Optio
 
 /// The bases section of a template: every primary and supplementary alignment, base by base.
 /// The bases section of a template, marking the `at` position when it is given.
-pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: Option<&(String, u64)>) {
+/// Each block's axis spans the overview's, `plot_width` columns from its left edge.
+pub fn section(
+    cv: &mut Canvas,
+    t: &Template,
+    color: Color,
+    at: Option<&(String, u64)>,
+    plot_width: usize,
+) {
     let records: Vec<&Record> = t
         .records
         .iter()
@@ -206,8 +214,8 @@ pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: Option<&(String,
         return;
     }
     let lanes: Vec<Lane> = records.iter().map(|r| lane(r)).collect();
-    // Room for a continuation mark after the bases, as before them.
-    let cols = cv.width().saturating_sub(X1 + 4).max(10) as u64;
+    // The overview's axis, less room for a continuation mark at each end.
+    let cols = plot_width.saturating_sub(4).max(10) as u64;
     divider(cv, "bases");
     for (contig, lo, hi) in stretches(&records) {
         let mut start = lo;

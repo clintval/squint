@@ -151,7 +151,7 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     let top = cv.row();
     drawing(&mut cv, t, &placed, &panels, opts);
     if opts.bases {
-        crate::bases::section(&mut cv, t, color, opts.at.as_ref());
+        crate::bases::section(&mut cv, t, color, opts.at.as_ref(), plot_w);
     }
     if let Some(at) = &opts.at {
         crate::bases::at_rows(&mut cv, t, at, color);
