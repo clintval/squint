@@ -220,7 +220,7 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
         lengths: std::collections::HashMap::new(),
         igv: None,
         bases: false,
-        at: None,
+        at: Vec::new(),
     }
     .shown_tags(&[r]);
     if shown.is_empty() {

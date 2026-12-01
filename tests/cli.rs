@@ -165,6 +165,26 @@ fn oneline_draws_real_duplex_families() {
 }
 
 #[test]
+fn at_repeats_and_reaches_families() {
+    let path = data("duplex-tp53.sam");
+    let out = draw(&[
+        "-w",
+        "100",
+        "--color",
+        "never",
+        "--at",
+        "chr17:7,674,215",
+        "--at",
+        "chr17:7674089",
+        path.to_str().unwrap(),
+    ]);
+    assert_eq!(out.lines().nth(2).unwrap().matches('▼').count(), 4, "{out}");
+    assert!(out.contains("├─ at chr17:7,674,215"), "{out}");
+    assert!(out.contains("G>A  A 2/2  B 0/2     one strand"), "{out}");
+    assert!(out.contains("A>C  A 2/2  B 2/2     both strands"), "{out}");
+}
+
+#[test]
 fn oneline_draws_a_line_per_template() {
     let mut input = String::new();
     for name in ["pair-overlap", "split-read", "lone-mate", "rf-spliced-dup"] {

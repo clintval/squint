@@ -53,7 +53,7 @@ pub struct Args {
     pub mod_threshold: f64,
     pub links: When,
     pub bases: bool,
-    pub at: Option<(String, u64)>,
+    pub at: Vec<(String, u64)>,
     /// Regions to query on an indexed BAM or CRAM, completing each template from the index.
     pub regions: Vec<String>,
 }

@@ -44,7 +44,7 @@ pub struct Options {
     /// Draw each read base by base below the overview.
     pub bases: bool,
     /// A reference position to mark through the drawing and report per record.
-    pub at: Option<(String, u64)>,
+    pub at: Vec<(String, u64)>,
 }
 
 impl Options {
@@ -153,9 +153,9 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     let top = cv.row();
     drawing(&mut cv, t, &placed, &panels, opts);
     if opts.bases {
-        crate::bases::section(&mut cv, t, color, opts.at.as_ref());
+        crate::bases::section(&mut cv, t, color, &opts.at);
     }
-    if let Some(at) = &opts.at {
+    for at in &opts.at {
         crate::bases::at_rows(&mut cv, t, at, color);
     }
 
@@ -223,17 +223,7 @@ fn drawing(cv: &mut Canvas, t: &Template, placed: &[Placed], panels: &[Panel], o
 
     lanes(cv, t, placed, panels, color, opts);
 
-    if let Some((contig, pos)) = &opts.at
-        && let Some(panel) = panels.iter().find(|p| p.contains(contig, signed(*pos)))
-    {
-        let x = panel.col(signed(*pos));
-        cv.put(axis_row, x, "▼", bold().fg(Color::Yellow));
-        for y in axis_row + 1..cv.height() {
-            if cv.symbol(y, x) == " " {
-                cv.put(y, x, "┊", dim(fg(Color::Yellow)));
-            }
-        }
-    }
+    at_marks(cv, &opts.at, panels, axis_row);
 
     let long_chimera = t
         .records
@@ -242,6 +232,23 @@ fn drawing(cv: &mut Canvas, t: &Template, placed: &[Placed], panels: &[Panel], o
     if long_chimera {
         divider(cv, "read axis");
         cv.append(&read_axis_rows(t, width));
+    }
+}
+
+/// A yellow mark on the axis at each `at` position, with a guide down through the lanes.
+pub(crate) fn at_marks(cv: &mut Canvas, at: &[(String, u64)], panels: &[Panel], axis_row: usize) {
+    let bottom = cv.height();
+    for (contig, pos) in at {
+        let Some(panel) = panels.iter().find(|p| p.contains(contig, signed(*pos))) else {
+            continue;
+        };
+        let x = panel.col(signed(*pos));
+        cv.put(axis_row, x, "▼", bold().fg(Color::Yellow));
+        for y in axis_row + 1..bottom {
+            if cv.symbol(y, x) == " " {
+                cv.put(y, x, "┊", dim(fg(Color::Yellow)));
+            }
+        }
     }
 }
 

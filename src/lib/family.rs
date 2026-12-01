@@ -8,6 +8,7 @@ use std::iter::Peekable;
 use anyhow::Result;
 use ratatui_core::style::{Color, Style};
 
+use crate::bases::{AtRow, at_section as at_section_rows};
 use crate::canvas::Canvas;
 use crate::frame::{divider, frame};
 use crate::glyphs::{
@@ -319,6 +320,60 @@ impl<'a> Parts<'a> {
     }
 }
 
+/// One mismatch: where it is, its change, its reads per strand and its verdict.
+fn alt_row(cv: &mut Canvas, parts: &Parts, alt: &Alt, locus: bool) {
+    let y = cv.row();
+    let mut x = 2;
+    if locus {
+        x = cv.put(y, x, &alt.contig, contig_style(&alt.contig));
+        x = cv.put(y, x, &format!(":{}", thousands(alt.pos)), plain()) + 2;
+    }
+    if let Some(reference) = alt.reference {
+        x = cv.put(y, x, &char::from(reference).to_string(), faint());
+        x = cv.put(y, x, ">", faint());
+    }
+    x = cv.put(
+        y,
+        x,
+        &char::from(alt.base).to_string(),
+        bold().patch(base_style(alt.base)),
+    ) + 2;
+    for (i, (strand, (n, depth))) in parts.strands.iter().zip(&alt.counts).enumerate() {
+        if let Some(s) = strand {
+            x = cv.put(y, x, s, bold().fg(strand_color(parts.slots[i]))) + 1;
+        }
+        let text = format!("{n}/{depth}");
+        x = cv.put(y, x, &text, if *n > 0 { plain() } else { faint() }) + 2;
+    }
+    let (word, style) = alt.verdict.spans();
+    cv.put(y, x.max(if locus { 40 } else { 24 }), word, style);
+}
+
+/// Every read's base at one position, strand by strand, then the family's verdict there.
+fn at_section(cv: &mut Canvas, parts: &Parts, at: &(String, u64)) {
+    let rows: Vec<AtRow> = parts
+        .placed
+        .iter()
+        .zip(&parts.numbers)
+        .zip(&parts.slots)
+        .flat_map(|((reads, numbers), slot)| {
+            reads.iter().zip(numbers).map(move |(p, n)| AtRow {
+                record: p.record,
+                label: format!("{n:>2} {}", p.record.mate().label()),
+                color: strand_color(*slot),
+            })
+        })
+        .collect();
+    at_section_rows(cv, &rows, at);
+    for alt in parts
+        .alts
+        .iter()
+        .filter(|a| a.contig == at.0 && a.pos == at.1)
+    {
+        alt_row(cv, parts, alt, false);
+    }
+}
+
 /// The column a mismatch falls in, when a panel holds it.
 fn column(alt: &Alt, panels: &[Panel]) -> Option<usize> {
     panels
@@ -561,33 +616,18 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         }
     }
 
+    crate::view::at_marks(&mut cv, &opts.at, &panels, axis_row);
+
+    for at in &opts.at {
+        at_section(&mut cv, &parts, at);
+    }
+
     if !parts.alts.is_empty() {
         divider(&mut cv, "alts");
         let mut listed: Vec<&Alt> = parts.alts.iter().collect();
         listed.sort_by_key(|a| a.verdict.rank());
         for alt in listed.into_iter().take(MAX_ALTS) {
-            let y = cv.row();
-            let mut x = cv.put(y, 2, &alt.contig, contig_style(&alt.contig));
-            x = cv.put(y, x, &format!(":{}", thousands(alt.pos)), plain()) + 2;
-            if let Some(reference) = alt.reference {
-                x = cv.put(y, x, &char::from(reference).to_string(), faint());
-                x = cv.put(y, x, ">", faint());
-            }
-            x = cv.put(
-                y,
-                x,
-                &char::from(alt.base).to_string(),
-                bold().patch(base_style(alt.base)),
-            ) + 2;
-            for (i, (strand, (n, depth))) in parts.strands.iter().zip(&alt.counts).enumerate() {
-                if let Some(s) = strand {
-                    x = cv.put(y, x, s, bold().fg(strand_color(parts.slots[i]))) + 1;
-                }
-                let text = format!("{n}/{depth}");
-                x = cv.put(y, x, &text, if *n > 0 { plain() } else { faint() }) + 2;
-            }
-            let (word, style) = alt.verdict.spans();
-            cv.put(y, x.max(40), word, style);
+            alt_row(&mut cv, &parts, alt, true);
         }
         if parts.alts.len() > MAX_ALTS {
             let y = cv.row();

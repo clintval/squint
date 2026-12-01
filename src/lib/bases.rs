@@ -162,7 +162,7 @@ fn stretches(records: &[&Record]) -> Vec<(String, u64, u64)> {
 
 /// An axis under labels: a tick at every tenth base, labeled where the labels fit,
 /// the first in full and the rest as offsets from it.
-fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: Option<u64>) {
+fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: &[u64]) {
     let (labels, axis) = (cv.row(), cv.row());
     if first {
         cv.put(labels, 2, contig, bold());
@@ -190,15 +190,15 @@ fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: Optio
             anchor.get_or_insert(pos);
         }
     }
-    if let Some(pos) = at.filter(|p| (lo..=hi).contains(p)) {
+    for pos in at.iter().filter(|p| (lo..=hi).contains(p)) {
         let x = X1 + usize::try_from(pos - lo).unwrap_or(0);
         cv.put(axis, x, "▼", bold().fg(Color::Yellow));
     }
 }
 
-/// The bases section of a template: every primary and supplementary alignment, base by base.
-/// The bases section of a template, marking the `at` position when it is given.
-pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: Option<&(String, u64)>) {
+/// The bases section of a template: every primary and supplementary alignment, base
+/// by base, with each `at` position marked.
+pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: &[(String, u64)]) {
     let records: Vec<&Record> = t
         .records
         .iter()
@@ -215,20 +215,24 @@ pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: Option<&(String,
         let mut start = lo;
         while start <= hi {
             let end = (start + cols - 1).min(hi);
-            let mark = at.filter(|(c, _)| *c == contig).map(|(_, pos)| *pos);
-            ruler(cv, &contig, start, end, start == lo, mark);
+            let marks: Vec<u64> = at
+                .iter()
+                .filter(|(c, _)| *c == contig)
+                .map(|(_, pos)| *pos)
+                .collect();
+            ruler(cv, &contig, start, end, start == lo, &marks);
             for l in lanes.iter().filter(|l| {
                 l.record.contig.as_deref() == Some(contig.as_str())
                     && l.cells.range(start..=end).next().is_some()
             }) {
-                draw(cv, l, start, end, color, mark);
+                draw(cv, l, start, end, color, &marks);
             }
             start = end + 1;
         }
     }
 }
 
-fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color, at: Option<u64>) {
+fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color, at: &[u64]) {
     let col = |pos: u64| X1 + usize::try_from(pos - start).unwrap_or(0);
     let inserted: Vec<(&u64, &Vec<u8>)> = l.insertions.range(start..=end).collect();
     if !inserted.is_empty() {
@@ -272,7 +276,7 @@ fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color, at: Optio
                 } else {
                     (char::from(base).to_string(), dim(fg(color)))
                 };
-                let style = if at == Some(pos) {
+                let style = if at.contains(&pos) {
                     chip(style.fg.unwrap_or(color))
                 } else {
                     style
@@ -305,8 +309,29 @@ fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color, at: Optio
     }
 }
 
+/// One record to list in an `at` section, with its label and color.
+pub struct AtRow<'a> {
+    pub record: &'a Record,
+    pub label: String,
+    pub color: Color,
+}
+
 /// Each record's base at `at`, with its quality and whether it matches the reference.
 pub fn at_rows(cv: &mut Canvas, t: &Template, at: &(String, u64), color: Color) {
+    let rows: Vec<AtRow> = t
+        .records
+        .iter()
+        .map(|r| AtRow {
+            record: r,
+            label: record_label(r),
+            color,
+        })
+        .collect();
+    at_section(cv, &rows, at);
+}
+
+/// Each row's base at `at`, with its quality and whether it matches the reference.
+pub fn at_section(cv: &mut Canvas, rows: &[AtRow], at: &(String, u64)) {
     let (contig, pos) = at;
     divider(cv, &format!("at {contig}:{}", thousands(*pos)));
     let y = cv.height() - 1;
@@ -317,18 +342,17 @@ pub fn at_rows(cv: &mut Canvas, t: &Template, at: &(String, u64), color: Color) 
         bold().fg(Color::Yellow),
     );
     let mut any = false;
-    for r in t
-        .records
-        .iter()
-        .filter(|r| r.is_mapped() && r.contig.as_deref() == Some(contig.as_str()))
-    {
+    for row in rows.iter().filter(|row| {
+        row.record.is_mapped() && row.record.contig.as_deref() == Some(contig.as_str())
+    }) {
+        let (r, color) = (row.record, row.color);
         let l = lane(r);
         let Some(cell) = l.cells.get(pos).copied() else {
             continue;
         };
         any = true;
         let y = cv.row();
-        cv.put(y, 2, &record_label(r), bold());
+        cv.put(y, 2, &row.label, bold());
         cv.put(y, X0 - 2, strand(r.is_reverse()), fg(color));
         let x = match cell {
             Cell::Base {

@@ -156,9 +156,9 @@ struct Cli {
     bases: bool,
 
     /// Mark a reference position, such as chr7:55,201,000, through each drawing and
-    /// list every record's base there with its quality.
+    /// list every record's base there with its quality. Repeat for more positions.
     #[arg(long, value_name = "LOCUS", value_parser = locus, verbatim_doc_comment)]
-    at: Option<(String, u64)>,
+    at: Vec<(String, u64)>,
 
     /// Draw no bases section, overriding an earlier --bases.
     #[arg(long, overrides_with = "bases")]
