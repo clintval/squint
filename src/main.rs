@@ -60,7 +60,7 @@ pub(crate) const CARGO_STYLING: Styles = Styles::styled()
 ///   chrX   pink chip; chrY blue; chrM red; other contigs gray
 ///   MAPQ   ○ ◔ ◑ ◕ ● from 0 to 60, red, yellow or green
 ///   NM     green at 0, yellow from 2% of aligned bases, red from 5%
-///   AS     ▰▰▰▱▱ the score over the read's bases; XS red when it ties AS
+///   AS     ▰▰▰▱▱ the score over the read's bases; Δ its lead over XS
 ///   ✓      green for a proper pair; ! red or yellow for integrity problems
 ///
 /// Unmapped templates are drawn as cards of bases, qualities and tags. Long
@@ -105,9 +105,14 @@ struct Cli {
         require_equals = true,
         value_delimiter = ',',
         value_parser = tag,
+        overrides_with = "no_tags",
         verbatim_doc_comment
     )]
     tags: Option<Vec<String>>,
+
+    /// Show no tags, overriding an earlier --tags.
+    #[arg(long, overrides_with = "tags")]
+    no_tags: bool,
 
     /// Width in columns; the terminal width up to 120 by default, or 100 when piped.
     #[arg(short = 'w', long, value_name = "COLUMNS", verbatim_doc_comment)]
@@ -127,8 +132,12 @@ struct Cli {
     ///
     /// Matching bases are dim, mismatches take IGV's colors, deletions are red,
     /// insertions are spelled out above the read and soft clips are lowercase.
-    #[arg(long, verbatim_doc_comment)]
+    #[arg(long, overrides_with = "no_bases", verbatim_doc_comment)]
     bases: bool,
+
+    /// Draw no bases section, overriding an earlier --bases.
+    #[arg(long, overrides_with = "bases")]
+    no_bases: bool,
 
     /// Link each locus to IGV desktop, which must be running with its batch port (60151) on.
     ///
@@ -374,7 +383,7 @@ fn main() -> Result<(), Error> {
         input: cli.input,
         reference: cli.reference,
         oneline: cli.oneline,
-        tags: match cli.tags {
+        tags: match cli.tags.filter(|_| !cli.no_tags) {
             None => TagChoice::None,
             Some(tags) if tags.is_empty() => TagChoice::All,
             Some(tags) => TagChoice::Only(tags),
@@ -385,7 +394,7 @@ fn main() -> Result<(), Error> {
         mods: cli.mods,
         mod_threshold: cli.mod_threshold,
         links: cli.links,
-        bases: cli.bases,
+        bases: cli.bases && !cli.no_bases,
     };
 
     match run(&args) {

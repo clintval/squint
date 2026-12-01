@@ -41,7 +41,7 @@ COLORS
   chrX   pink chip; chrY blue; chrM red; other contigs gray
   MAPQ   ○ ◔ ◑ ◕ ● from 0 to 60, red, yellow or green
   NM     green at 0, yellow from 2% of aligned bases, red from 5%
-  AS     ▰▰▰▱▱ the score over the read's bases; XS red when it ties AS
+  AS     ▰▰▰▱▱ the score over the read's bases; Δ its lead over XS
   ✓      green for a proper pair; ! red or yellow for integrity problems
 
 Unmapped templates are drawn as cards of bases, qualities and tags. Long
@@ -75,6 +75,9 @@ Options:
           Asking for a tag also brings in its family, such as CY for CB and ML for MM.
           Unmapped templates always show their tags.
 
+      --no-tags
+          Show no tags, overriding an earlier --tags
+
   -w, --width <COLUMNS>
           Width in columns; the terminal width up to 120 by default, or 100 when piped.
 
@@ -89,6 +92,9 @@ Options:
           
           Matching bases are dim, mismatches take IGV's colors, deletions are red,
           insertions are spelled out above the read and soft clips are lowercase.
+
+      --no-bases
+          Draw no bases section, overriding an earlier --bases
 
       --links <WHEN>
           Link each locus to IGV desktop, which must be running with its batch port (60151) on.
@@ -144,16 +150,16 @@ ILLUMINA="$GIAB/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_
 HIFI="$GIAB/PacBio_HiFi-Revio_20231031/HG002_PacBio-HiFi-Revio_20231031_48x_GRCh38-GIABv3.bam"
 ```
 
-### A Read Pair Over EGFR Exon 19
+### A Read Pair in EGFR
 
 Sort a region by name so mates arrive together, then draw one template.
 
 ```bash
-samtools view -b "$ILLUMINA" 'chr7:55174000-55175500' | samtools sort -n -o 'egfr.bam'
-samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint
+samtools view -b "$ILLUMINA" 'chr7:55200000-55202000' | samtools sort -n -o 'egfr.bam'
+samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:2:2115:3366:92529' | squint
 ```
 
-<img src=".github/img/egfr-pair.svg" width="100%" alt="An Illumina read pair over EGFR exon 19 on a shared chr7 axis, overlapping by 60 bp, with mismatched bases in color, quality strips under each read and a row per record.">
+<img src=".github/img/egfr-pair.svg" width="100%" alt="An Illumina read pair in EGFR on a shared chr7 axis, R1 forward and R2 reverse, overlapping by 110 bp, with a mismatch both mates share, two more in R2 and quality strips under each read.">
 
 The bracket over the reads marks where R1 and R2 overlap.
 
@@ -164,10 +170,10 @@ Mismatched bases take IGV's colors, and each quality strip dips yellow below Q20
 Add `--bases` to draw every read base by base below the overview, wrapped to the width.
 
 ```bash
-samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint --bases
+samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:2:2115:3366:92529' | squint --bases
 ```
 
-<img src=".github/img/egfr-bases.svg" width="100%" alt="The EGFR read pair with a bases section: each read's bases at their reference positions, matching bases dim, the mismatched A and G in color, and a quality strip under each read, wrapped into three blocks.">
+<img src=".github/img/egfr-bases.svg" width="100%" alt="The EGFR read pair with a bases section: each read's bases at their reference positions, matching bases dim, the shared A and R2's two other mismatches in color, and a quality strip under each read, wrapped into three blocks.">
 
 Matching bases are dim, so mismatches stand out; deletions are red, insertions are spelled out above the read and soft clips are lowercase.
 

@@ -173,8 +173,11 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
             .max()
             .unwrap_or(0),
     };
+    // Novoalign's AS is a penalty, lower being better, so a meter would mislead.
+    let penalty = opts.programs.iter().any(|p| p == "novoalign");
     let detail = DETAILS
         .into_iter()
+        .filter(|d| !(penalty && d.bar))
         .find(|&d| t.records.iter().all(|r| !trial(r, d, columns).wrapped))
         .unwrap_or(DETAILS[DETAILS.len() - 1]);
     for r in &t.records {
@@ -1001,8 +1004,8 @@ fn edit_spans(r: &Record, nm: i64, with_rate: bool) -> Spans {
     out
 }
 
-/// AS with a bar of the score over the bases in SEQ, then the second-best
-/// score, colored by how much worse it is.
+/// AS with a bar of the score over the bases in SEQ, then Δ, its lead over the
+/// second-best score in XS: green when clear, yellow when close and red when tied.
 fn score_spans(r: &Record, score: i64, with_bar: bool) -> Spans {
     const BAR: usize = 5;
     let length: u64 = r
@@ -1046,13 +1049,10 @@ fn score_spans(r: &Record, score: i64, with_bar: bool) -> Spans {
         } else if margin * 10 < score.max(1) {
             Color::Yellow
         } else {
-            Color::DarkGray
+            Color::Green
         };
-        out.push((
-            if with_bar { " ▸ XS " } else { "▸ XS " }.to_string(),
-            faint(),
-        ));
-        out.push((xs.to_string(), bold().fg(color)));
+        out.push((if with_bar { " Δ" } else { "Δ" }.to_string(), fg(color)));
+        out.push((margin.to_string(), bold().fg(color)));
     }
     out
 }
