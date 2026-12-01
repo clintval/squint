@@ -239,6 +239,27 @@ fn templates_are_separated_by_a_blank_line() {
 }
 
 #[test]
+fn arrowheads_survive_clips_and_mismatches() {
+    let seq = "ACGT".repeat(15);
+    let qual = "I".repeat(60);
+    let input = format!(
+        "f\t0\tchr1\t100\t60\t40M20S\t*\t0\t0\t{seq}\t{qual}\tMD:Z:39G0\n\
+         r\t16\tchr1\t100\t60\t20S40M\t*\t0\t0\t{seq}\t{qual}\tMD:Z:0T39\n"
+    );
+    let out = squint()
+        .args(["--color", "never", "-w", "80", "-"])
+        .write_stdin(input)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert!(out.contains("━▶╌"), "{out}");
+    assert!(out.contains("╌◀━"), "{out}");
+}
+
+#[test]
 fn a_malformed_record_is_an_error() {
     squint()
         .args(["--color", "never", "-"])

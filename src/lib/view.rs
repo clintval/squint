@@ -567,14 +567,23 @@ fn glyphs(p: &Placed, panel: &Panel, color: Color) -> Cells {
             Op::HardClip => {
                 let text = compact(s.len);
                 if !label(&mut cells, c0, c1, &text, dim(faint())) {
+                    // Outside the stub when the panel has room, else over it while some stub shows.
                     let start = if s.r0 < signed(record.pos) {
-                        c0.checked_sub(text.width())
+                        c0.saturating_sub(text.width()).max(panel.x0)
                     } else {
-                        Some(c1 + 1)
+                        (c1 + 1).min((panel.x1 + 1).saturating_sub(text.width()))
                     };
-                    if let Some(start) = start {
-                        for (i, ch) in text.chars().enumerate() {
-                            set(&mut cells, start + i, 0, &ch.to_string(), dim(faint()));
+                    let end = start + text.width();
+                    let stub = (c0..=c1.min(panel.x1)).filter(|c| !(start..end).contains(c));
+                    if stub.count() == 0 {
+                        continue;
+                    }
+                    for (i, ch) in text.chars().enumerate() {
+                        let c = start + i;
+                        if (panel.x0..=panel.x1).contains(&c)
+                            && cells.get(&c).is_none_or(|(prio, _, _)| *prio == 0)
+                        {
+                            cells.insert(c, (0, ch.to_string(), dim(faint())));
                         }
                     }
                 }
@@ -606,24 +615,33 @@ fn glyphs(p: &Placed, panel: &Panel, color: Color) -> Cells {
             );
         }
     }
-    let aligned: Vec<usize> = cells
+    let aligned = p
+        .segments
         .iter()
-        .filter(|(_, (prio, _, _))| *prio >= 1)
-        .map(|(c, _)| *c)
-        .collect();
+        .filter(|s| matches!(s.op, Op::Match | Op::Deletion))
+        .flat_map(|s| [panel.col(s.r0), panel.col(s.r1)])
+        .filter(|c| (panel.x0..=panel.x1).contains(c));
     let tip = if record.is_reverse() {
-        aligned.first()
+        aligned.min()
     } else {
-        aligned.last()
+        aligned.max()
     };
-    if let Some(&tip) = tip
-        && cells.get(&tip).is_some_and(|(prio, _, _)| *prio <= 2)
-    {
+    if let Some(tip) = tip {
         let arrow = if record.is_reverse() { "◀" } else { "▶" };
-        let style = if secondary {
-            dim(bold().fg(color))
-        } else {
-            bold().fg(color)
+        // A mismatch under the tip keeps its color, so it is not lost to the arrowhead.
+        let mismatch = (!dense)
+            .then(|| {
+                p.mismatches
+                    .iter()
+                    .find(|(pos, _)| panel.col(signed(*pos)) == tip)
+            })
+            .flatten();
+        let style = match mismatch {
+            Some(&(_, b)) => bold()
+                .fg(Color::Black)
+                .bg(base_style(b).fg.unwrap_or(Color::Red)),
+            None if secondary => dim(bold().fg(color)),
+            None => bold().fg(color),
         };
         cells.insert(tip, (5, arrow.to_string(), style));
     }
