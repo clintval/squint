@@ -261,13 +261,12 @@ fn image_mode_sends_an_inline_image_then_the_records() {
         .stdout
         .clone();
     let out = String::from_utf8(out).unwrap();
-    assert!(
-        out.starts_with("\u{1b}]1337;File=inline=1;"),
-        "{}",
-        &out[..40]
-    );
-    assert!(out.contains("├─ records"));
-    assert!(!out.contains("MAPQ       │"));
+    let (title, rest) = out.split_once('\n').unwrap();
+    assert!(title.starts_with("── SRR13948565.1000002 ──"), "{title}");
+    assert!(rest.starts_with("\u{1b}]1337;File=inline=1;"));
+    assert!(rest.contains("  R2 sup   ▶ chrX"));
+    assert!(!out.contains('│'));
+    assert!(!out.contains("records"));
 }
 
 #[test]

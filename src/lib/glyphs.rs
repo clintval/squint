@@ -97,7 +97,10 @@ pub fn orientation_color(orientation: Orientation) -> Color {
         Orientation::Rf => Color::Yellow,
         Orientation::Ff | Orientation::Rr => Color::Magenta,
         Orientation::Inter => Color::Cyan,
-        Orientation::Single | Orientation::Unmapped => Color::Gray,
+        Orientation::Single
+        | Orientation::Orphan
+        | Orientation::Unknown
+        | Orientation::Unmapped => Color::Gray,
     }
 }
 

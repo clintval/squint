@@ -133,7 +133,10 @@ fn class_of(orientation: Orientation) -> &'static str {
         Orientation::Rf => "rf",
         Orientation::Ff | Orientation::Rr => "tandem",
         Orientation::Inter => "inter",
-        Orientation::Single | Orientation::Unmapped => "single",
+        Orientation::Single
+        | Orientation::Orphan
+        | Orientation::Unknown
+        | Orientation::Unmapped => "single",
     }
 }
 
@@ -152,9 +155,33 @@ struct Drawing {
     height: f64,
 }
 
+/// Height of the name and summary line atop each drawing.
+const HEAD: f64 = 24.0;
+
 /// A standalone SVG of `templates`, stacked top to bottom.
 pub fn document(templates: &[Template], opts: &Options, theme: Theme) -> String {
-    let drawings: Vec<Drawing> = templates.iter().map(|t| drawing(t, opts)).collect();
+    render(templates, opts, theme, true)
+}
+
+/// A template's drawing without its name and summary line, for under a text title.
+pub fn untitled(template: &Template, opts: &Options, theme: Theme) -> String {
+    render(std::slice::from_ref(template), opts, theme, false)
+}
+
+fn render(templates: &[Template], opts: &Options, theme: Theme, titled: bool) -> String {
+    let drawings: Vec<Drawing> = templates
+        .iter()
+        .map(|t| {
+            let d = drawing(t, opts);
+            if titled || t.is_unmapped() {
+                return d;
+            }
+            Drawing {
+                body: format!(r#"<g transform="translate(0,-{HEAD})">{}</g>"#, d.body),
+                height: d.height - HEAD,
+            }
+        })
+        .collect();
     let height: f64 = drawings.iter().map(|d| d.height).sum::<f64>().max(1.0);
     let mut out = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{height:.0}" viewBox="0 0 {W} {height:.0}" role="img">"#
@@ -334,7 +361,10 @@ fn header(s: &mut String, t: &Template, orientation: Orientation, cls: &str) {
 fn axis(s: &mut String, panels: &[Panel], ay: f64) {
     for (i, p) in panels.iter().enumerate() {
         let (x0, x1) = (p.x0 as f64, p.x1 as f64 + 1.0);
-        let _ = write!(s, r#"<path class="axis" d="M{x0:.1} {ay} H{x1:.1}"/>"#);
+        let gap = |a: &Panel, b: &Panel| f64::midpoint(a.x1 as f64 + 1.0, b.x0 as f64);
+        let from = i.checked_sub(1).map_or(x0, |j| gap(&panels[j], p) + 3.0);
+        let to = panels.get(i + 1).map_or(x1, |next| gap(p, next) - 3.0);
+        let _ = write!(s, r#"<path class="axis" d="M{from:.1} {ay} H{to:.1}"/>"#);
         let step = tick_step(p.bases_per_col(), 60);
         let mut tick = (p.lo.div_euclid(step) + 1) * step;
         let (mut anchor, mut last_right) = (None, f64::MIN);
@@ -381,11 +411,11 @@ fn axis(s: &mut String, panels: &[Panel], ay: f64) {
             let bx = f64::midpoint(x1, next.x0 as f64);
             let _ = write!(
                 s,
-                r#"<path class="axis" d="M{:.1} {} l6 -10 M{:.1} {} l6 -10"/>"#,
-                bx - 8.0,
-                ay + 5.0,
-                bx - 1.0,
-                ay + 5.0
+                r#"<path class="axis" d="M{:.1} {} l6 -8 M{:.1} {} l6 -8"/>"#,
+                bx - 6.0,
+                ay + 4.0,
+                bx,
+                ay + 4.0
             );
             if next.contig == p.contig {
                 let gap = human_bp(u64::try_from(next.lo - p.hi).unwrap_or(0));

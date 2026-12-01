@@ -27,6 +27,8 @@ pub use crate::view::TagChoice;
 
 /// Columns used when the output is not a terminal.
 pub const DEFAULT_WIDTH: usize = 100;
+/// Wider terminals are not filled, since drawings stop gaining detail and get harder to scan.
+pub const MAX_WIDTH: usize = 120;
 /// The narrowest drawing squint attempts.
 pub const MIN_WIDTH: usize = 60;
 
@@ -67,7 +69,7 @@ pub fn width(requested: Option<usize>) -> usize {
     requested
         .or_else(|| {
             terminal_size::terminal_size_of(io::stdout())
-                .map(|(terminal_size::Width(w), _)| usize::from(w))
+                .map(|(terminal_size::Width(w), _)| usize::from(w).min(MAX_WIDTH))
         })
         .unwrap_or(DEFAULT_WIDTH)
         .max(MIN_WIDTH)
@@ -125,10 +127,12 @@ pub fn run(args: &Args) -> Result<()> {
             let canvas = if args.oneline {
                 oneline::line(&template, opts.width)
             } else if let (Some(protocol), false) = (protocol, template.is_unmapped()) {
-                let drawing = svg::document(std::slice::from_ref(&template), &opts, theme);
+                let drawing = svg::untitled(&template, &opts, theme);
                 let png = svg::png(&drawing, 2.0)?;
-                let columns = opts.width;
-                out.write_all(image::escape(&png, columns, protocol, image::in_tmux()).as_bytes())?;
+                out.write_all(view::title(&template, opts.width).render(color).as_bytes())?;
+                out.write_all(
+                    image::escape(&png, opts.width, protocol, image::in_tmux()).as_bytes(),
+                )?;
                 view::template(&template, &text_opts)
             } else {
                 view::template(&template, &opts)

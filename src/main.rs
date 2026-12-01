@@ -106,7 +106,7 @@ struct Cli {
     )]
     tags: Option<Vec<String>>,
 
-    /// Width in columns; the terminal width by default, or 100 when piped.
+    /// Width in columns; the terminal width up to 120 by default, or 100 when piped.
     #[arg(short = 'w', long, value_name = "COLUMNS", verbatim_doc_comment)]
     width: Option<usize>,
 

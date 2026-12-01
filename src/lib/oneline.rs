@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::canvas::Canvas;
 use crate::glyphs::{
-    bold, contig_style, dim, faint, fg, mapq_pie, mapq_style, orientation_color, thousands,
+    bold, contig_style, dim, faint, fg, human_bp, mapq_pie, mapq_style, orientation_color,
+    thousands,
 };
 use crate::layout::{Panel, extent, panels, segments};
 use crate::record::{Kind, Mate, Op, flags};
@@ -52,9 +53,13 @@ pub fn line(t: &Template, width: usize) -> Canvas {
         orientation.label()
     };
     cv.put(y, NAME + 1, label, bold().fg(color));
-    let insert = t
-        .insert_size()
-        .map_or("·".to_string(), |(n, _)| thousands(n));
+    let insert = t.insert_size().map_or("·".to_string(), |(n, _)| {
+        if n < 100_000 {
+            thousands(n)
+        } else {
+            human_bp(n)
+        }
+    });
     cv.put(
         y,
         (NAME + 14).saturating_sub(insert.chars().count()),
@@ -87,6 +92,7 @@ pub fn line(t: &Template, width: usize) -> Canvas {
         let ps = panels(&spans, gx, GLYPH);
         let mut solid: BTreeMap<usize, BTreeSet<Mate>> = BTreeMap::new();
         let mut faint_cells: BTreeMap<usize, BTreeSet<Mate>> = BTreeMap::new();
+        let mut skipped: BTreeSet<usize> = BTreeSet::new();
         let find = |contig: &str, pos: i64| -> Option<&Panel> {
             ps.iter().find(|p| p.contains(contig, pos))
         };
@@ -110,6 +116,7 @@ pub fn line(t: &Template, width: usize) -> Canvas {
                         }
                     }
                     Op::Skip => {
+                        skipped.extend(p.col(s.r0)..=p.col(s.r1));
                         let glyph = if r.mate() == Mate::R2 { "▁" } else { "▔" };
                         for c in p.col(s.r0)..=p.col(s.r1) {
                             cv.put(y, c, glyph, dim(fg(color)));
@@ -131,6 +138,25 @@ pub fn line(t: &Template, width: usize) -> Canvas {
             }
         }
         let columns: BTreeSet<usize> = solid.keys().chain(faint_cells.keys()).copied().collect();
+        let mates: BTreeSet<Mate> = solid
+            .values()
+            .chain(faint_cells.values())
+            .flatten()
+            .copied()
+            .collect();
+        if mates.contains(&Mate::R1) && mates.contains(&Mate::R2) {
+            let breaks: BTreeSet<usize> = ps[..ps.len() - 1]
+                .iter()
+                .flat_map(|p| p.x1 + 3..p.x1 + 5)
+                .collect();
+            if let (Some(&lo), Some(&hi)) = (columns.first(), columns.last()) {
+                for c in lo..hi {
+                    if !columns.contains(&c) && !skipped.contains(&c) && !breaks.contains(&c) {
+                        cv.put(y, c, "─", dim(fg(color)));
+                    }
+                }
+            }
+        }
         for c in columns {
             let mates = solid
                 .get(&c)
@@ -157,7 +183,13 @@ pub fn line(t: &Template, width: usize) -> Canvas {
     }
     let mut x = NAME + 18 + GLYPH;
     for r in &shown {
-        x = cv.put(y, x, mapq_pie(r.mapq), mapq_style(r.mapq));
+        let style = mapq_style(r.mapq);
+        let style = if r.kind() == Kind::Supplementary {
+            dim(style)
+        } else {
+            style
+        };
+        x = cv.put(y, x, mapq_pie(r.mapq), style);
     }
     if t.records.iter().any(|r| r.has(flags::DUPLICATE)) {
         cv.put(y, NAME + 21 + GLYPH, "DUP", bold().fg(Color::Yellow));

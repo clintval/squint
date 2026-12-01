@@ -22,6 +22,10 @@ pub enum Orientation {
     /// Mates aligned to different contigs.
     Inter,
     Single,
+    /// Paired, but the mate is unmapped.
+    Orphan,
+    /// Paired, but where the mates sit cannot be told from these records.
+    Unknown,
     Unmapped,
 }
 
@@ -34,6 +38,8 @@ impl Orientation {
             Self::Rr => "RR",
             Self::Inter => "inter",
             Self::Single => "single",
+            Self::Orphan => "orphan",
+            Self::Unknown => "?",
             Self::Unmapped => "unmapped",
         }
     }
@@ -97,7 +103,15 @@ impl Template {
         }
         let ends = mate_ends(self);
         let [Some(a), Some(b)] = ends else {
-            return Orientation::Single;
+            let orphan = self
+                .records
+                .iter()
+                .any(|r| r.has(flags::MATE_UNMAPPED) || (r.has(flags::PAIRED) && !r.is_mapped()));
+            return if orphan {
+                Orientation::Orphan
+            } else {
+                Orientation::Unknown
+            };
         };
         if a.contig != b.contig {
             return Orientation::Inter;
@@ -145,7 +159,8 @@ struct End {
     reverse: bool,
 }
 
-/// Where each mate's primary alignment sits, from its record or from its mate's fields.
+/// Where each mate's primary alignment sits: from its record, from the SA tag
+/// of one of its supplementary records, or from its mate's fields.
 fn mate_ends(t: &Template) -> [Option<End>; 2] {
     [Mate::R1, Mate::R2].map(|mate| {
         if let Some(r) = t.primary(mate).filter(|r| r.is_mapped()) {
@@ -156,12 +171,36 @@ fn mate_ends(t: &Template) -> [Option<End>; 2] {
                 reverse: r.is_reverse(),
             });
         }
+        let from_sa = t
+            .records
+            .iter()
+            .filter(|r| r.mate() == mate && r.kind() == Kind::Supplementary)
+            .find_map(|r| primary_from_sa(&r.field("SA")?.value));
+        if from_sa.is_some() {
+            return from_sa;
+        }
         t.phantoms.iter().find(|p| p.mate == mate).map(|p| End {
             contig: p.contig.clone(),
             pos: p.pos,
             last: p.end(),
             reverse: p.reverse,
         })
+    })
+}
+
+/// The first SA entry of a supplementary record, which is its primary alignment.
+fn primary_from_sa(sa: &str) -> Option<End> {
+    let cols: Vec<&str> = sa.split(';').next()?.split(',').collect();
+    let [contig, pos, strand, cigar, ..] = cols[..] else {
+        return None;
+    };
+    let pos: u64 = pos.parse().ok()?;
+    let span = reference_span(&parse_cigar(cigar).ok()?);
+    Some(End {
+        contig: contig.to_string(),
+        pos,
+        last: pos + span.max(1) - 1,
+        reverse: strand == "-",
     })
 }
 
@@ -172,10 +211,13 @@ fn phantoms(records: &[Record]) -> Vec<Phantom> {
         let present = records
             .iter()
             .any(|r| r.mate() == other && r.kind() == Kind::Primary);
-        let Some(source) = records
-            .iter()
-            .find(|r| r.mate() == mate && r.kind() == Kind::Primary)
-        else {
+        // A supplementary record's mate fields also point at the mate's primary.
+        let of_mate = |kind: Kind| {
+            records
+                .iter()
+                .find(|r| r.mate() == mate && r.kind() == kind && r.is_mapped())
+        };
+        let Some(source) = of_mate(Kind::Primary).or_else(|| of_mate(Kind::Supplementary)) else {
             continue;
         };
         if present
@@ -305,6 +347,21 @@ mod tests {
         );
         assert_eq!(t.orientation(), Orientation::Fr);
         assert_eq!(t.insert_size(), Some((345, true)));
+    }
+
+    #[test]
+    fn a_lone_supplementary_is_placed_by_its_sa_tag() {
+        let line = "q\t2161\tchr1\t100\t60\t28H45M68H\tchr13\t500\t0\t*\t*\tSA:Z:chr10,2800690,-,68S73M,60,0;\tMC:Z:141M";
+        let t = Template::new("q".into(), vec![rec(line).unwrap()]);
+        assert_eq!(t.orientation(), Orientation::Inter);
+        assert_eq!(t.phantoms.len(), 1);
+    }
+
+    #[test]
+    fn a_mate_unmapped_read_is_an_orphan() {
+        let line = "q\t73\tchr1\t100\t60\t50M\t=\t100\t0\t*\t*";
+        let t = Template::new("q".into(), vec![rec(line).unwrap()]);
+        assert_eq!(t.orientation(), Orientation::Orphan);
     }
 
     #[test]
