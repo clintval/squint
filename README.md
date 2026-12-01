@@ -2,16 +2,20 @@
 
 ---
 
+[![Install with bioconda](https://img.shields.io/badge/Install%20with-bioconda-brightgreen.svg)](http://bioconda.github.io/recipes/squint/README.html)
+[![Anaconda Version](https://anaconda.org/bioconda/squint/badges/version.svg)](http://bioconda.github.io/recipes/squint/README.html)
 [![Build Status](https://github.com/clintval/squint/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/clintval/squint/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Language](https://img.shields.io/badge/language-rust-dea588.svg)](https://www.rust-lang.org/)
 
 Draw SAM, BAM and CRAM templates in the terminal, at a glance.
 
-Install from source with cargo:
+Install with mamba, conda, or run directly with pixi:
 
-```console
-❯ cargo install --git https://github.com/clintval/squint
+```bash
+pixi exec \
+    -c conda-forge -c bioconda \
+    squint --help
 ```
 
 <details>
@@ -112,6 +116,8 @@ Options:
 
 MIT License 2026 · Clint Valentine
 ```
+
+</details>
 
 ## Introduction
 
