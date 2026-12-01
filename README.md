@@ -47,6 +47,11 @@ COLORS
 Unmapped templates are drawn as cards of bases, qualities and tags. Long
 chimeric reads gain a read axis that places each alignment along the read.
 
+Reads grouped by UMI, with the MI tag fgbio writes, are drawn a source
+molecule at a time: each duplex strand with its depth, the consensus the
+family supports, and every mismatch marked as carried by both strands, one
+strand or a minority of reads.
+
 EXAMPLES
 
   squint 'in.bam'
@@ -248,6 +253,24 @@ samtools view -h "$HIFI" 'chr7:55019000-55019100' \
 ```
 
 <img src=".github/img/hifi-5mc.svg" width="100%" alt="A 30 kb HiFi read on chr7 with quality, divergence and 5mC strips, then its MM, ML, pass, accuracy and phasing tags in groups.">
+
+### A Duplex UMI Family
+
+Reads grouped by UMI, as fgbio `GroupReadsByUmi` writes them, are drawn one source molecule at a time, with no option needed.
+
+```bash
+squint 'grouped.bam'
+```
+
+<img src=".github/img/duplex-family.svg" width="100%" alt="One duplex molecule over TP53: a consensus row, then strand A and strand B, each with its depth, reads and base qualities, three variants that both strands carry marked in green, a change that only strand A carries masked as N in the consensus, and a table of each mismatch with its read counts per strand.">
+
+The consensus row calls what both strands agree on and masks with N what only one strand carries.
+
+Each mismatch is marked as carried by both strands, by one strand, or by a minority of reads, the usual sign of an error.
+
+With `--oneline`, each family takes one line, with its size per strand, where each strand covers, and its mismatches by verdict.
+
+This molecule is from the public nf-core/fastquorum test reads, rebuilt with `scripts/duplex-test-data.sh`.
 
 ### A Long Read Across Three Chromosomes
 
