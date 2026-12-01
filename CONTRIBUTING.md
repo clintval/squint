@@ -33,3 +33,12 @@ pixi run fmt-check
 pixi run lint
 ```
 
+
+## README Images
+
+The README images are squint's own colored output, drawn as SVG.
+After a change to the drawing, redraw them from public Genome in a Bottle data:
+
+```bash
+pixi run readme-images
+```

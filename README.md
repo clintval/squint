@@ -218,6 +218,21 @@ samtools view -h "$HIFI" 'chr7:55019000-55019100' \
 
 <img src=".github/img/hifi-5mc.svg" width="100%" alt="A 30 kb HiFi read on chr7 with quality, divergence and 5mC strips, then its MM, ML, pass, accuracy and phasing tags in groups.">
 
+### A Long Read Across Three Chromosomes
+
+A HiFi read whose parts align to chr7, chr8 and chr1, each at MAPQ 60.
+
+```bash
+read='m84039_230928_213653_s3/187503043/ccs'
+{
+    samtools view -h "$HIFI" 'chr7:50654723-50654724'
+    samtools view "$HIFI" 'chr8:436291-436292'
+    samtools view "$HIFI" 'chr1:217206192-217206193'
+} | grep -e '^@' -e "$read" | squint
+```
+
+<img src=".github/img/jumps.svg" width="100%" alt="A PacBio HiFi read on an axis broken into chr7, chr8 and chr1 panels, with junction brackets, 5mC strips, a read axis placing each part along the read and the two junctions between them.">
+
 ## Development and Testing
 
 See the [contributing guide](./CONTRIBUTING.md) for more information.
