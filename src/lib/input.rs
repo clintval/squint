@@ -3,6 +3,7 @@
 //! The format is sniffed from the first bytes, so a pipe needs no flag. Every
 //! format becomes SAM text before parsing, which keeps headerless SAM working.
 
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read};
 use std::path::Path;
@@ -37,12 +38,27 @@ impl Iterator for Input {
 pub struct Header {
     /// Program names from `@PG` ID and PN values, lowercase and without `.1`-style suffixes.
     pub programs: Vec<String>,
+    /// Contig lengths from `@SQ` SN and LN values.
+    pub lengths: HashMap<String, u64>,
 }
 
 impl Header {
     pub fn from_lines<'a>(lines: impl IntoIterator<Item = &'a str>) -> Self {
         let mut programs = Vec::new();
+        let mut lengths = HashMap::new();
         for line in lines {
+            if line.starts_with("@SQ") {
+                let value = |key: &str| {
+                    line.split('\t')
+                        .find_map(|f| f.strip_prefix(key).and_then(|v| v.strip_prefix(':')))
+                };
+                if let (Some(name), Some(length)) =
+                    (value("SN"), value("LN").and_then(|v| v.parse().ok()))
+                {
+                    lengths.insert(name.to_string(), length);
+                }
+                continue;
+            }
             if !line.starts_with("@PG") {
                 continue;
             }
@@ -69,7 +85,7 @@ impl Header {
                 }
             }
         }
-        Self { programs }
+        Self { programs, lengths }
     }
 }
 

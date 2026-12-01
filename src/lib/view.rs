@@ -1,11 +1,12 @@
 //! The template view: reads on a shared reference axis, then records and tags.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use ratatui_core::style::{Color, Style};
 use unicode_width::UnicodeWidthStr;
 
 use crate::canvas::Canvas;
+use crate::checks::{self, Severity};
 use crate::dictionary::{Dictionary, Group, Render};
 use crate::frame::{divider, frame, spans};
 use crate::glyphs::{
@@ -35,6 +36,8 @@ pub struct Options {
     pub programs: Vec<String>,
     pub mods: Option<Vec<String>>,
     pub mod_threshold: f64,
+    /// Contig lengths from the header, for checking alignment ends.
+    pub lengths: HashMap<String, u64>,
 }
 
 impl Options {
@@ -146,6 +149,9 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
         record_row(&mut cv, r, color, width);
     }
 
+    let problems = checks::check(t, &opts.lengths);
+    problem_rows(&mut cv, &problems);
+
     let shown: Vec<&Record> = t.records.iter().collect();
     let tags = opts.shown_tags(&shown);
     if !tags.is_empty() {
@@ -158,7 +164,7 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
         top,
         bottom,
         &vec![(t.name.clone(), bold())],
-        &summary(t, orientation),
+        &with_problems(summary(t, orientation), &problems),
     );
     cv
 }
@@ -197,6 +203,42 @@ fn drawing(cv: &mut Canvas, t: &Template, placed: &[Placed], panels: &[Panel], o
     }
 }
 
+/// A problems section listing each one, red for errors and yellow for warnings.
+pub fn problem_rows(cv: &mut Canvas, problems: &[checks::Problem]) {
+    if problems.is_empty() {
+        return;
+    }
+    divider(cv, "problems");
+    for p in problems {
+        let y = cv.row();
+        let color = match p.severity {
+            Severity::Error => Color::Red,
+            Severity::Warning => Color::Yellow,
+        };
+        cv.put(y, 2, "!", bold().fg(color));
+        cv.put(y, 4, &p.record, bold());
+        cv.put(y, 11, &p.message, fg(color));
+    }
+}
+
+/// The summary led by a count of problems, red when any is an error.
+pub fn with_problems(summary: Spans, problems: &[checks::Problem]) -> Spans {
+    if problems.is_empty() {
+        return summary;
+    }
+    let color = if problems.iter().any(|p| p.severity == Severity::Error) {
+        Color::Red
+    } else {
+        Color::Yellow
+    };
+    let mut out = vec![
+        (format!("! {}", problems.len()), bold().fg(color)),
+        ("  ".into(), plain()),
+    ];
+    out.extend(summary);
+    out
+}
+
 pub fn summary(t: &Template, orientation: Orientation) -> Spans {
     let color = orientation_color(orientation);
     let mut out: Spans = Vec::new();
@@ -219,6 +261,14 @@ pub fn summary(t: &Template, orientation: Orientation) -> Spans {
             format!(" {} ", orientation.label()),
             bold().fg(Color::Black).bg(color),
         )),
+    }
+    let primaries: Vec<&Record> = t
+        .records
+        .iter()
+        .filter(|r| r.kind() == Kind::Primary && r.has(flags::PAIRED))
+        .collect();
+    if !primaries.is_empty() && primaries.iter().all(|r| r.has(flags::PROPER_PAIR)) {
+        out.push((" ✓".into(), bold().fg(Color::Green)));
     }
     if let Some((size, from_tlen)) = t.insert_size() {
         out.push((format!("  {} bp", thousands(size)), plain()));
@@ -689,7 +739,13 @@ fn flag_spans(r: &Record) -> Spans {
         } else {
             word
         };
+        let word = if bit == flags::PROPER_PAIR {
+            "✓ proper"
+        } else {
+            word
+        };
         let loud = match bit {
+            flags::PROPER_PAIR => Some(Color::Green),
             flags::DUPLICATE | flags::MATE_UNMAPPED => Some(Color::Yellow),
             flags::QC_FAIL => Some(Color::Red),
             flags::SUPPLEMENTARY => Some(Color::Cyan),

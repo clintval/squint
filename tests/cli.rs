@@ -59,6 +59,7 @@ fn golden(name: &str, actual: &str) {
 #[case("unmux-unmapped")]
 #[case("hifi-unmapped")]
 #[case("ont-mods-unmapped")]
+#[case("broken-pair")]
 fn draws_each_fixture(#[case] name: &str) {
     let path = data(&format!("{name}.sam"));
     let out = draw(&["--width", "100", "--color", "never", path.to_str().unwrap()]);

@@ -1,6 +1,6 @@
 //! One line per template: upper half blocks for R1, lower half blocks for R2.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::canvas::Canvas;
 use crate::glyphs::{
@@ -41,7 +41,12 @@ fn short_name(name: &str) -> String {
     format!("{head}…{tail}")
 }
 
-pub fn line(t: &Template, width: usize) -> Canvas {
+/// One template's line; `lengths` holds contig lengths for its integrity checks.
+pub fn line<S: std::hash::BuildHasher>(
+    t: &Template,
+    width: usize,
+    lengths: &HashMap<String, u64, S>,
+) -> Canvas {
     let mut cv = Canvas::new(width);
     let y = cv.row();
     let orientation = t.orientation();
@@ -190,6 +195,18 @@ pub fn line(t: &Template, width: usize) -> Canvas {
             style
         };
         x = cv.put(y, x, mapq_pie(r.mapq), style);
+    }
+    let problems = crate::checks::check(t, lengths);
+    if !problems.is_empty() {
+        let color = if problems
+            .iter()
+            .any(|p| p.severity == crate::checks::Severity::Error)
+        {
+            Color::Red
+        } else {
+            Color::Yellow
+        };
+        cv.put(y, NAME + 17 + GLYPH, "!", bold().fg(color));
     }
     if t.records.iter().any(|r| r.has(flags::DUPLICATE)) {
         cv.put(y, NAME + 21 + GLYPH, "DUP", bold().fg(Color::Yellow));

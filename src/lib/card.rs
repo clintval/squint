@@ -14,7 +14,7 @@ use crate::mods;
 use crate::record::Record;
 use crate::template::Template;
 use crate::values::{self, bins};
-use crate::view::{Options, TagChoice, record_label, summary};
+use crate::view::{Options, TagChoice, problem_rows, record_label, summary, with_problems};
 
 const X0: usize = 9;
 const VALUE_X: usize = 42;
@@ -34,8 +34,10 @@ pub fn card(t: &Template, opts: &Options) -> Canvas {
         }
         read_block(&mut cv, r, opts);
     }
+    let problems = crate::checks::check(t, &opts.lengths);
+    problem_rows(&mut cv, &problems);
     let bottom = cv.row();
-    let mut right = summary(t, t.orientation());
+    let mut right = with_problems(summary(t, t.orientation()), &problems);
     if let Some(r) = t.records.first() {
         right.push((format!("  {} bp", thousands(r.seq.len() as u64)), faint()));
     }
@@ -208,6 +210,7 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
         programs: opts.programs.clone(),
         mods: opts.mods.clone(),
         mod_threshold: opts.mod_threshold,
+        lengths: std::collections::HashMap::new(),
     }
     .shown_tags(&[r]);
     if shown.is_empty() {

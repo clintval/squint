@@ -2,6 +2,7 @@
 
 pub mod canvas;
 pub mod card;
+pub mod checks;
 pub mod dictionary;
 pub mod frame;
 pub mod glyphs;
@@ -76,6 +77,7 @@ pub fn run(args: &Args) -> Result<()> {
         programs: input.header.programs.clone(),
         mods: args.mods.clone(),
         mod_threshold: args.mod_threshold,
+        lengths: input.header.lengths.clone(),
     };
     let color = use_color(args.color);
     let stdout = io::stdout();
@@ -93,7 +95,7 @@ pub fn run(args: &Args) -> Result<()> {
                 out.write_all(b"\n")?;
             }
             let canvas = if args.oneline {
-                oneline::line(&template, opts.width)
+                oneline::line(&template, opts.width, &opts.lengths)
             } else {
                 view::template(&template, &opts)
             };
