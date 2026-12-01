@@ -1,4 +1,6 @@
-# squint
+![Banner for squint](.github/img/squint_banner.svg)
+
+---
 
 [![Build Status](https://github.com/clintval/squint/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/clintval/squint/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -67,7 +69,7 @@ Options:
           Unmapped templates always show their tags.
 
   -w, --width <COLUMNS>
-          Width in columns; the terminal width by default, or 100 when piped.
+          Width in columns; the terminal width up to 120 by default, or 100 when piped.
 
       --color <WHEN>
           When to color the output; auto honors NO_COLOR.
@@ -186,14 +188,14 @@ Scan many templates at once with `--oneline`, where upper half blocks are R1 and
 ```console
 ❯ samtools view egfr.bam | squint --oneline -n 8
 template              orient insert  R1 ▀  R2 ▄  both █                  MAPQ   where
-HISEQ1:…01:6654:56462 FR        434   ▄▄▄▄▄▄▄▄▄▄▄          ▀▀▀▀▀▀▀▀▀▀▀   ●      chr7:55,175,277
-HISEQ1:…1:10447:73174 FR        496   ▀▀▀▀▀▀▀▀▀▀            ▄▄▄▄▄▄▄▄▄▄   ●●     chr7:55,174,880
-HISEQ1:…02:8034:57260 FR        592   ▄▄▄▄▄▄▄▄▄              ▀▀▀▀▀▀▀▀▀   ●      chr7:55,174,170
-HISEQ1:…02:8055:72947 FR        717   ▄▄▄▄▄▄▄                  ▀▀▀▀▀▀▀   ●      chr7:55,174,211
-HISEQ1:…2:12159:53007 FR        757   ▀▀▀▀▀▀▀                  ▄▄▄▄▄▄▄   ●      chr7:55,175,160
-HISEQ1:…3:14257:92162 FR        909   ▄▄▄▄▄▄                    ▀▀▀▀▀▀   ●      chr7:55,174,541
-HISEQ1:…5:14812:18324 FR        524   ▀▀▀▀▀▀▀▀▀▀            ▄▄▄▄▄▄▄▄▄▄   ●●     chr7:55,174,009
-HISEQ1:…5:19262:98263 FR        580   ▄▄▄▄▄▄▄▄▄              ▀▀▀▀▀▀▀▀▀   ●●     chr7:55,174,877
+HISEQ1:…01:6654:56462 FR        434   ▄▄▄▄▄▄▄▄▄▄▄──────────▀▀▀▀▀▀▀▀▀▀▀   ●      chr7:55,175,277
+HISEQ1:…1:10447:73174 FR        496   ▀▀▀▀▀▀▀▀▀▀────────────▄▄▄▄▄▄▄▄▄▄   ●●     chr7:55,174,880
+HISEQ1:…02:8034:57260 FR        592   ▄▄▄▄▄▄▄▄▄──────────────▀▀▀▀▀▀▀▀▀   ●      chr7:55,174,170
+HISEQ1:…02:8055:72947 FR        717   ▄▄▄▄▄▄▄──────────────────▀▀▀▀▀▀▀   ●      chr7:55,174,211
+HISEQ1:…2:12159:53007 FR        757   ▀▀▀▀▀▀▀──────────────────▄▄▄▄▄▄▄   ●      chr7:55,175,160
+HISEQ1:…3:14257:92162 FR        909   ▄▄▄▄▄▄────────────────────▀▀▀▀▀▀   ●      chr7:55,174,541
+HISEQ1:…5:14812:18324 FR        524   ▀▀▀▀▀▀▀▀▀▀────────────▄▄▄▄▄▄▄▄▄▄   ●●     chr7:55,174,009
+HISEQ1:…5:19262:98263 FR        580   ▄▄▄▄▄▄▄▄▄──────────────▀▀▀▀▀▀▀▀▀   ●●     chr7:55,174,877
 ```
 
 A mate outside the fetched region is drawn faint, from the mate fields of the record that is present.
@@ -304,7 +306,8 @@ Tag labels come from the SAM tags specification and from the tools that write ea
 
 ### Images and SVG
 
-In iTerm2, WezTerm, VS Code, Kitty and Ghostty, `squint` sends each drawing as an inline image and keeps the records as text below it.
+In iTerm2, WezTerm, VS Code, Kitty and Ghostty, `squint` sends each drawing as an inline image under a line with the template's name, and keeps the records as text below it.
+Images are left out with `--oneline` and when the output is piped.
 Write the same drawings to a file with `--svg`; the figures above were drawn that way, and follow the viewer's light or dark preference.
 
 ```console
