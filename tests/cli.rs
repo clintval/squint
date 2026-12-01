@@ -97,6 +97,25 @@ fn a_requested_tag_brings_its_quality_tag() {
 }
 
 #[test]
+fn a_quality_tag_is_drawn_once_under_the_bases_it_describes() {
+    let input = "@PG\tID:unmux\tPN:unmux\n\
+        q\t4\t*\t0\t0\t*\t*\t0\t0\tACGT\tIIII\tCB:Z:AAAACCCC\tCR:Z:AAAACCCG\tCY:Z:EEEEEEE#\n";
+    let out = squint()
+        .args(["-w", "100", "--color", "never", "--tags"])
+        .write_stdin(input)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert_eq!(out.matches("│ CY ").count(), 1, "{out}");
+    let rows: Vec<&str> = out.lines().filter(|l| l.contains("│ C")).collect();
+    let cr = rows.iter().position(|l| l.contains("│ CR ")).unwrap();
+    assert!(rows[cr + 1].contains("│ CY "), "{out}");
+}
+
+#[test]
 fn oneline_draws_a_line_per_template() {
     let mut input = String::new();
     for name in ["pair-overlap", "split-read", "lone-mate", "rf-spliced-dup"] {

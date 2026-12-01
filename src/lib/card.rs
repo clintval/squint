@@ -198,6 +198,13 @@ pub fn clip_label(label: &str, room: usize) -> String {
     }
 }
 
+/// The sequence tag a quality tag describes, such as CR for CY.
+fn owner(opts: &Options, qtag: &str, kind: char) -> Option<String> {
+    opts.dictionary()
+        .lookup(qtag, kind, &opts.programs)
+        .and_then(|e| e.pair.clone())
+}
+
 fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
     let choice = if opts.tags == TagChoice::None {
         TagChoice::All
@@ -256,8 +263,9 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
             .dictionary()
             .lookup(tag, field.kind, &opts.programs)
             .and_then(|e| e.pair.clone());
-        if let Some(qtag) = pair.filter(|q| shown.contains(q))
+        if let Some(qtag) = pair.filter(|q| shown.contains(q) && !partners.contains(q))
             && let Some(qfield) = r.field(&qtag)
+            && owner(opts, &qtag, qfield.kind).is_none_or(|o| o == *tag || !shown.contains(&o))
         {
             let (qlabel, _) = opts.label(&qtag, qfield.kind);
             let y = cv.row();
