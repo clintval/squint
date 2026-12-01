@@ -15,8 +15,8 @@ use crate::template::{Orientation, Template};
 use crate::view::Options;
 use ratatui_core::style::Color;
 
-const NAME: usize = 21;
-const GLYPH: usize = 34;
+pub(crate) const NAME: usize = 21;
+pub(crate) const GLYPH: usize = 34;
 
 pub fn header(width: usize) -> Canvas {
     let mut cv = Canvas::new(width);
@@ -25,7 +25,7 @@ pub fn header(width: usize) -> Canvas {
         (0, "template"),
         (NAME + 1, "orient"),
         (NAME + 8, "insert"),
-        (NAME + 16, "R1 ▀  R2 ▄  both █"),
+        (NAME + 16, "▀ R1  ▄ R2  █ both"),
         (NAME + 18 + GLYPH, "MAPQ"),
         (NAME + 25 + GLYPH, "where"),
     ] {
