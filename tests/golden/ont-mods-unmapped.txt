@@ -8,8 +8,8 @@
 ├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
 │ RG read group                           modbam.unmapped                         barcodes and IDs │
 │ rn reverse full passes                  6335                                           consensus │
-│ ML modification probabilities           16× ▃▂▃▂▂▂▃▁▁▁▆▇▇▄▆█                       modifications │
-│ MM base modifications                   C+h? ×8  C+m? ×8                                         │
+│ MM base modifications                   C+h? ×8  C+m? ×8                           modifications │
+│ ML modification probabilities           16× ▃▂▃▂▂▂▃▁▁▁▆▇▇▄▆█                                     │
 │ ts TSO bases trimmed                    0                                          original data │
 │ ch channel                              442                                           instrument │
 │ du read duration, seconds               0.3855                                                   │

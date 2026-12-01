@@ -104,6 +104,7 @@ Reads sit on a shared reference axis in their true orientations, with mismatches
 Pairs facing each other are blue, mates on other contigs are cyan, and chrX, chrY and chrM get pink, blue and red chips.
 Long chimeric reads gain a read axis and a list of junctions, and base modifications from MM and ML become their own strip.
 Records stream through: neighbors that share a name are drawn together, and a mate drawn elsewhere is placed from RNEXT, PNEXT and MC.
+Proper pairs get a green check, and records that disagree with themselves or their mate, in the spirit of Picard's `ValidateSamFile`, get a problems section in red.
 Drawings are box drawing in color, honoring `NO_COLOR`.
 
 ## Quick Start
@@ -132,8 +133,8 @@ Sort a region by name so mates arrive together, then draw one template.
 ```console
 ❯ samtools view -b "$ILLUMINA" chr7:55174000-55175500 | samtools sort -n -o egfr.bam
 ❯ samtools view -h egfr.bam | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint
-╭─ HISEQ1:18:H8VC6ADXX:1:2204:16730:51951 ───────────────────────────────────  FR   236 bp  2 rec ─╮
-│ chr7             55,174,850         +50           +100           +150           +200  MAPQ       │
+╭─ HISEQ1:18:H8VC6ADXX:1:2204:16730:51951 ─────────────────────────────────  FR  ✓  236 bp  2 rec ─╮
+│           chr7   55,174,850         +50           +100           +150           +200  MAPQ       │
 │          ─────────────┴──────────────┴──────────────┴──────────────┴──────────────┴──            │
 │                                       ╭────────────────╮ 60 bp overlap                           │
 │ R1                                    ◀━━━G━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   ● 70       │
@@ -141,8 +142,8 @@ Sort a region by name so mates arrive together, then draw one template.
 │ R2         ━━━━━━━━━━━━━━━━━━A━━━━━━━━━━━━G━━━━━━━━━━━━▶                              ● 70       │
 │            ▇▇▇███████▇███████▂▆▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇                                         │
 ├─ records ────────────────────────────────────────────────────────────────────────────────────────┤
-│ R1       ◀ chr7:55,174,902     ●70  148M             NM 1     AS 30     83   proper              │
-│ R2       ▶ chr7:55,174,814     ●70  148M             NM 2     AS 42     163  proper·mate rev     │
+│ R1       ◀ chr7:55,174,902     ●70  148M             NM 1     AS 30     83   ✓ proper            │
+│ R2       ▶ chr7:55,174,814     ●70  148M             NM 2     AS 42     163  ✓ proper·mate rev   │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -176,10 +177,10 @@ A HiFi read aligned to chr7 with its last 7 kb on chrX, both parts at MAPQ 60.
 ❯ read='m84039_230928_213653_s3/134873676/ccs'
 ❯ { samtools view -h "$HIFI" chr7:54954629-54954630; samtools view "$HIFI" chrX:64405403-64405404; } | grep -e '^@' -e "$read" | squint
 ╭─ m84039_230928_213653_s3/134873676/ccs ────────────────────────────────── single  2 rec (1 sup) ─╮
-│ chr7       54,955,000   +5,000          +10,000             chrX     64,410,000       MAPQ       │
+│           chr7        54,960,000        +5,000              chrX     64,410,000       MAPQ       │
 │          ──┴───────────────┴───────────────┴───────── ╱╱   ───────────────┴──────────            │
 │                                                 ╭────────── chr7 → chrX ──────────╮              │
-│ read      ━━━━━━━━─━━━━─━━━C━━▾━━━━━━━━━━━━━━━━━━7k╌       ◀━━▾━━━━━━━━━━━━━━━A─━━━╌╌ ●● 60·60   │
+│ read      ━━━━━━━━─━━━━─━━━C━━▾━━━━━━━━━━━━━━━━━▶7k╌       ◀━━▾━━━━━━━━━━━━━━━A─━━━╌╌ ●● 60·60   │
 │   qual    ██████████████████████████████████████████       ██████████████████████████            │
 │   5mC      ▇▆█▅▇▅▇▅█▅▇█▅▅█▆▅▄█▅█▇▅▅▇▇▆ ▆▇▄  ▂▃▅▁             ▅▁▂ ▂█▂ ▃▄ ▄▆▇▇▄▅▇▄█▅               │
 ├─ read axis ──────────────────────────────────────────────────────────────────────────────────────┤
@@ -207,7 +208,7 @@ A 30 kb HiFi read across the EGFR promoter, with its 5mC calls and phasing tags.
     | grep -e '^@' -e 'm84039_230928_213653_s3/220989191/ccs' \
     | squint --tags=MM,np,rq,HP,PS
 ╭─ m84039_230928_213653_s3/220989191/ccs ────────────────────────────────────────── single  1 rec ─╮
-│ chr7      54,990,000          +10,000    +15,000     +20,000    +25,000     +30,000   MAPQ       │
+│           chr7   54,995,000   +5,000     +10,000     +15,000    +20,000     +25,000   MAPQ       │
 │          ─┴───────────┴──────────┴──────────┴───────────┴──────────┴───────────┴─────            │
 │ read       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▶   ● 60       │
 │   qual     ███▇████████████▇▇▇███████████████████▇██████████████████████████▇▇▇▇▇▇▇              │
@@ -217,11 +218,11 @@ A 30 kb HiFi read across the EGFR promoter, with its 5mC calls and phasing tags.
 │ read     ▶ chr7:54,990,460     ●60  30kM 23I 34D (132 ops)  NM 69      0                         │
 ├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
 │                                   read                                                           │
-│ MM base modifications             C+m? ×550                                                      │
-│ ML modification probabilities     550× ▄▆▆▆▇▆▆▆▃▆▆▅▆▅▇▇▆▆▆▅▄▆▅▅▅▅▆▆▆▄▅▂▃▃▃▂▁▂▃▃▃▂▂▄▃▂▃▂▂▃▃▃▂▃▆▆  │
-│ np full passes (ccs)              5                                                              │
+│ np full passes                    5                                                    consensus │
 │ rq predicted accuracy             0.998293                                                       │
-│ HP haplotype                      1                                                              │
+│ MM base modifications             C+m? ×550                                        modifications │
+│ ML modification probabilities     550× ▄▆▆▆▇▆▆▆▃▆▆▅▆▅▇▇▆▆▆▅▄▆▅▅▅▅▆▆▆▄▅▂▃▃▃▂▁▂▃▃▃▂▂▄▃▂▃▂▂▃▃▃▂▃▆▆  │
+│ HP haplotype                      1                                                   annotation │
 │ PS phase set                      54609605                                                       │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
@@ -241,15 +242,16 @@ Unmapped templates are drawn as cards of bases, qualities and tags, with quality
 │ SEQ    GGAGGTGGAGCACGAGCGTACGCGTTAGGACCCGAAAGATGGTGAACTATGCCTGGGCAGGGCGAAGCCAGAGG  74 bp         │
 │ QUAL   ▇▇▇▇▇▇███████▇▄████████▇█████▇███████████████▇█████▄████▇█████▇▅█▆██▇▇▄▄▅▅  median Q36    │
 ├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
-│ CB cell barcode, corrected (unmux)      CGTGGTTG-ATCATTCC-CTGGCATA                               │
+│ CB cell barcode, corrected              CGTGGTTG-ATCATTCC-CTGGCATA              barcodes and IDs │
 │ CY cell barcode quality                 ███████▇ ██▇███▇▆ ████████                               │
+│ RG read group                           splitseq                                                 │
 │ RX UMI bases                            TAATATCTTA                                               │
 │ QX UMI quality                          ▅▅▇▇▇█████                                               │
-│ RG read group                           splitseq                                                 │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
 Tag labels come from the SAM tags specification and from the tools that write each tag, chosen by the `@PG` lines in the header.
+Tags are listed by group, such as alignment, barcodes and IDs, or consensus, and alphabetically within each group.
 
 ## Development and Testing
 

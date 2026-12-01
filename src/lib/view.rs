@@ -68,8 +68,9 @@ impl Options {
         };
         shown.sort_by_cached_key(|(tag, kind)| {
             let entry = self.dictionary().lookup(tag, *kind, &self.programs);
+            // Qualities follow their bases, and ML probabilities follow their MM calls.
             let partner = entry
-                .filter(|e| e.render.is_quality())
+                .filter(|e| e.render.is_quality() || matches!(tag.as_str(), "ML" | "Ml"))
                 .and_then(|e| e.pair.clone());
             let base = partner.clone().unwrap_or_else(|| tag.clone());
             (
