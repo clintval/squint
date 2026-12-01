@@ -210,26 +210,66 @@ pub fn line(t: &Template, opts: &Options) -> Canvas {
     if t.records.iter().any(|r| r.has(flags::DUPLICATE)) {
         cv.put(y, NAME + 21 + GLYPH, "DUP", bold().fg(Color::Yellow));
     }
-    let mut x = NAME + 25 + GLYPH;
-    let mut contigs: Vec<&str> = Vec::new();
-    for r in &shown {
-        let c = r.contig.as_deref().unwrap_or("*");
-        if !contigs.contains(&c) {
-            contigs.push(c);
+    // Each place the template aligns, nearby alignments merged; mates known only
+    // from mate fields are faint.
+    let mut places: Vec<(String, u64, u64, bool)> = Vec::new();
+    let aligned = shown
+        .iter()
+        .filter_map(|r| Some((r.contig.clone()?, r.pos, r.end(), false)));
+    let inferred = t
+        .phantoms
+        .iter()
+        .map(|p| (p.contig.clone(), p.pos, p.end(), true));
+    for (contig, lo, hi, phantom) in aligned.chain(inferred) {
+        match places
+            .iter_mut()
+            .find(|p| p.0 == contig && lo <= p.2 + 1_000 && p.1 <= hi + 1_000)
+        {
+            Some(p) => {
+                p.1 = p.1.min(lo);
+                p.2 = p.2.max(hi);
+                p.3 &= phantom;
+            }
+            None => places.push((contig, lo, hi, phantom)),
         }
     }
-    for c in &contigs {
-        x = cv.put(y, x, c, contig_style(c)) + 1;
-    }
-    let mut last = x.saturating_sub(2);
-    if contigs.len() == 1 {
-        let start = shown.iter().map(|r| r.pos).min().unwrap_or(0);
-        last = cv.put(
-            y,
-            x.saturating_sub(1),
-            &format!(":{}", thousands(start)),
-            faint(),
-        ) - 1;
+    let x0 = NAME + 25 + GLYPH;
+    let full: usize = places
+        .iter()
+        .map(|(contig, lo, _, _)| contig.width() + 1 + thousands(*lo).width() + 2)
+        .sum();
+    // Positions when every place fits, otherwise the contigs alone.
+    let shown_places: Vec<(String, Option<u64>, bool)> = if x0 + full <= width + 2 {
+        places
+            .iter()
+            .map(|(c, lo, _, ph)| (c.clone(), Some(*lo), *ph))
+            .collect()
+    } else {
+        let mut contigs: Vec<(String, Option<u64>, bool)> = Vec::new();
+        for (c, _, _, ph) in &places {
+            match contigs.iter_mut().find(|(seen, _, _)| seen == c) {
+                Some(seen) => seen.2 &= *ph,
+                None => contigs.push((c.clone(), None, *ph)),
+            }
+        }
+        contigs
+    };
+    let mut x = x0;
+    let mut last = x0;
+    for (i, (contig, lo, phantom)) in shown_places.iter().enumerate() {
+        let position = lo
+            .map(|lo| format!(":{}", thousands(lo)))
+            .unwrap_or_default();
+        let more = shown_places.len() - i - 1;
+        let reserve = if more > 0 { 4 } else { 0 };
+        if x + contig.width() + position.width() + reserve > width {
+            cv.put(y, x, &format!("+{}", shown_places.len() - i), faint());
+            break;
+        }
+        let style = |s| if *phantom { dim(s) } else { s };
+        let after = cv.put(y, x, contig, style(contig_style(contig)));
+        last = cv.put(y, after, &position, style(faint())) - 1;
+        x = last + if lo.is_some() { 3 } else { 2 };
     }
     if let Some(igv) = &opts.igv {
         let loci = crate::igv::loci(t);
@@ -237,9 +277,8 @@ pub fn line(t: &Template, opts: &Options) -> Canvas {
             let url = igv.url_many(&loci);
             let name = short_name(&t.name);
             cv.link(y, 0, name.width().saturating_sub(1), url.clone());
-            let start = NAME + 25 + GLYPH;
-            if last > start {
-                cv.link(y, start, last.min(cv.width() - 1), url);
+            if last > x0 {
+                cv.link(y, x0, last.min(cv.width() - 1), url);
             }
         }
     }
