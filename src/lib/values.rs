@@ -219,7 +219,8 @@ fn sa(text: &str, accent: Color) -> Spans {
         out.push((if cols[2] == "-" { "◀" } else { "▶" }.into(), fg(accent)));
         let (chip, style) = contig_chip(cols[0]);
         out.push((chip.trim().to_string(), style));
-        out.push((format!(":{}", cols[1]), plain()));
+        let pos = cols[1].parse::<u64>().map_or(cols[1].to_string(), thousands);
+        out.push((format!(":{pos}"), plain()));
     }
     out
 }

@@ -21,7 +21,7 @@ pixi exec \
 <details>
 <summary>The full <code>squint --help</code></summary>
 
-```console
+```text
 ❯ squint --help
 Draw SAM, BAM and CRAM templates in the terminal, at a glance.
 
@@ -129,9 +129,9 @@ MIT License 2026 · Clint Valentine
 
 Draw every template in a file, or pipe records in from `samtools`:
 
-```console
-❯ squint 'in.bam'
-❯ samtools view -h 'in.bam' 'chr7:55174000-55175500' | squint
+```bash
+squint 'in.bam'
+samtools view -h 'in.bam' 'chr7:55174000-55175500' | squint
 ```
 
 ## Examples
@@ -148,22 +148,23 @@ HIFI="$GIAB/PacBio_HiFi-Revio_20231031/HG002_PacBio-HiFi-Revio_20231031_48x_GRCh
 
 Sort a region by name so mates arrive together, then draw one template.
 
-```console
-❯ samtools view -b "$ILLUMINA" 'chr7:55174000-55175500' | samtools sort -n -o 'egfr.bam'
-❯ samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint
+```bash
+samtools view -b "$ILLUMINA" 'chr7:55174000-55175500' | samtools sort -n -o 'egfr.bam'
+samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint
 ```
 
 <img src=".github/img/egfr-pair.svg" width="100%" alt="An Illumina read pair over EGFR exon 19 on a shared chr7 axis, overlapping by 60 bp, with mismatched bases in color, quality strips under each read and a row per record.">
 
 The bracket over the reads marks where R1 and R2 overlap.
+
 Mismatched bases take IGV's colors, and each quality strip dips yellow below Q20 and red below Q10.
 
 ### Base by Base
 
 Add `--bases` to draw every read base by base below the overview, wrapped to the width.
 
-```console
-❯ samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint --bases
+```bash
+samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint --bases
 ```
 
 <img src=".github/img/egfr-bases.svg" width="100%" alt="The EGFR read pair with a bases section: each read's bases at their reference positions, matching bases dim, the mismatched A and G in color, and a quality strip under each read, wrapped into three blocks.">
@@ -174,8 +175,8 @@ Matching bases are dim, so mismatches stand out; deletions are red, insertions a
 
 Scan many templates at once with `--oneline`, where upper half blocks are R1 and lower half blocks are R2.
 
-```console
-❯ samtools view 'egfr.bam' | squint --oneline -n 8
+```bash
+samtools view 'egfr.bam' | squint --oneline -n 8
 ```
 
 <img src=".github/img/oneline.svg" width="100%" alt="Eight read pairs, one per line, with R1 as upper half blocks and R2 as lower half blocks joined by a line, each with its MAPQ and locus.">
@@ -186,31 +187,30 @@ A mate outside the fetched region is drawn faint, from the mate fields of the re
 
 A HiFi read aligned to chr7 with its last 7 kb on chrX, both parts at MAPQ 60.
 
-```console
-❯ read='m84039_230928_213653_s3/134873676/ccs'
-❯ { samtools view -h "$HIFI" 'chr7:54954629-54954630'; samtools view "$HIFI" 'chrX:64405403-64405404'; } | grep -e '^@' -e "$read" | squint
+```bash
+read='m84039_230928_213653_s3/134873676/ccs'
+{ samtools view -h "$HIFI" 'chr7:54954629-54954630'; samtools view "$HIFI" 'chrX:64405403-64405404'; } | grep -e '^@' -e "$read" | squint --tags
 ```
 
-<img src=".github/img/split.svg" width="100%" alt="A PacBio HiFi read on a broken axis, aligned to chr7 and then chrX, with a junction bracket, 5mC strips, a read axis and the junction between its two parts.">
+<img src=".github/img/split.svg" width="100%" alt="A PacBio HiFi read on a broken axis, aligned to chr7 and then chrX, with a junction bracket, 5mC strips, a read axis, the junction between its two parts and every tag of both records, grouped.">
 
 The read axis places each alignment where it falls along the read, in the order it was sequenced.
+
 The junctions list where one part leaves the reference and the next begins, and any bases between them.
+
+With `--tags` alone, every tag is listed by group, with barcode qualities as strips and long arrays as sparklines.
 
 ### Methylation on a HiFi Read
 
 A 30 kb HiFi read across the EGFR promoter, with its 5mC calls and phasing tags.
 
-```console
-❯ samtools view -h "$HIFI" 'chr7:55019000-55019100' \
+```bash
+samtools view -h "$HIFI" 'chr7:55019000-55019100' \
     | grep -e '^@' -e 'm84039_230928_213653_s3/220989191/ccs' \
     | squint --tags=MM,np,rq,HP,PS
 ```
 
 <img src=".github/img/hifi-5mc.svg" width="100%" alt="A 30 kb HiFi read on chr7 with quality, divergence and 5mC strips, then its MM, ML, pass, accuracy and phasing tags in groups.">
-
-Asking for MM brings in ML, the probabilities that go with it, as asking for CB brings in CY.
-The diff strip summarizes mismatches and small indels when a read has too many to draw one by one.
-Tag labels come from the SAM tags specification and the tools that write each tag, and tags are listed by group.
 
 ## Development and Testing
 
