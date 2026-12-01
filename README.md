@@ -21,7 +21,7 @@ pixi exec \
 <details>
 <summary>The full <code>squint --help</code></summary>
 
-```text
+```console
 ❯ squint --help
 Draw SAM, BAM and CRAM templates in the terminal, at a glance.
 

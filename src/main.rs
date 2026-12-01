@@ -81,6 +81,8 @@ pub(crate) const CARGO_STYLING: Styles = Styles::styled()
     verbatim_doc_comment
 )]
 #[clap(styles = CARGO_STYLING)]
+// Each switch is its own flag on the command line.
+#[allow(clippy::struct_excessive_bools)]
 struct Cli {
     /// SAM, BAM or CRAM, or `-` for standard input. The format is detected.
     #[arg(value_name = "INPUT", default_value = "-", verbatim_doc_comment)]
