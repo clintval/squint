@@ -289,7 +289,7 @@ fn image_mode_sends_an_inline_image_then_the_records() {
 }
 
 #[test]
-fn piped_output_has_no_images_by_default() {
+fn output_has_no_images_by_default() {
     let path = data("split-read.sam");
     let out = squint()
         .env("TERM_PROGRAM", "iTerm.app")

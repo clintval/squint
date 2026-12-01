@@ -78,13 +78,13 @@ Options:
           [possible values: auto, always, never]
 
       --image <WHEN>
-          Show the drawing as an inline image when the terminal supports it.
+          Show the drawing as an inline image instead of box drawing.
           
             auto    in terminals that show images, when not piped
             always  even when piped, falling back to the iTerm2 escape
             never   box drawing only
           
-          [default: auto]
+          [default: never]
 
       --svg <SVG>
           Write the drawings as one SVG to this file, or - for standard output.
@@ -129,7 +129,7 @@ Reads sit on a shared reference axis in their true orientations, with mismatches
 Pairs facing each other are blue, mates on other contigs are cyan, and chrX, chrY and chrM get pink, blue and red chips.
 Long chimeric reads gain a read axis and a list of junctions, and base modifications from MM and ML become their own strip.
 Records stream through: neighbors that share a name are drawn together, and a mate drawn elsewhere is placed from RNEXT, PNEXT and MC.
-In a terminal that can show images, the drawing is an inline SVG; everywhere else it is box drawing in color, honoring `NO_COLOR`.
+Drawings are box drawing in color, honoring `NO_COLOR`, and can also be written as SVG or shown as inline images.
 
 ## Quick Start
 
@@ -306,13 +306,13 @@ Tag labels come from the SAM tags specification and from the tools that write ea
 
 ### Images and SVG
 
-In iTerm2, WezTerm, VS Code, Kitty and Ghostty, `squint` sends each drawing as an inline image under a line with the template's name, and keeps the records as text below it.
+Write the drawings to a file with `--svg`; the figures above were drawn that way, and follow the viewer's light or dark preference.
+With `--image auto`, iTerm2, WezTerm, VS Code, Kitty and Ghostty show each drawing as an inline image under a line with the template's name, and keep the records as text below it.
 Images are left out with `--oneline` and when the output is piped.
-Write the same drawings to a file with `--svg`; the figures above were drawn that way, and follow the viewer's light or dark preference.
 
 ```console
 ❯ squint --svg egfr.svg egfr.bam
-❯ squint --image never in.bam | less -R
+❯ squint --image auto egfr.bam
 ```
 
 ## Development and Testing

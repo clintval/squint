@@ -120,7 +120,7 @@ struct Cli {
     )]
     color: When,
 
-    /// Show the drawing as an inline image when the terminal supports it.
+    /// Show the drawing as an inline image instead of box drawing.
     ///
     ///   auto    in terminals that show images, when not piped
     ///   always  even when piped, falling back to the iTerm2 escape
@@ -129,7 +129,7 @@ struct Cli {
         long,
         value_enum,
         value_name = "WHEN",
-        default_value_t = When::Auto,
+        default_value_t = When::Never,
         hide_possible_values = true,
         verbatim_doc_comment
     )]
