@@ -85,7 +85,7 @@ pub fn run(args: &Args) -> Result<()> {
         } else {
             let (mut fetcher, header) =
                 region::Fetcher::open(&args.input, args.reference.as_deref())?;
-            let templates = region::templates(&mut fetcher, &args.regions)?;
+            let templates = region::templates(&mut fetcher, &args.regions, args.limit)?;
             (header, Box::new(templates.into_iter().map(Ok)))
         };
     let opts = view::Options {

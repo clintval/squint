@@ -18,8 +18,12 @@ use crate::input::{Header, header_text, repository};
 use crate::record::{Kind, Mate, Record, flags};
 use crate::template::Template;
 
-/// Rounds of lookups for one template; each round follows what the last one found.
+/// Rounds of lookups; each round follows what the last one found.
 const ROUNDS: usize = 4;
+/// Positions closer than this on one contig are fetched in one query.
+const WINDOW_GAP: u64 = 10_000;
+/// The widest window, so dense lookups never read a whole contig.
+const WINDOW_SPAN: u64 = 100_000;
 
 enum Reader {
     Bam(bam::io::IndexedReader<bgzf::io::Reader<File>>),
@@ -30,7 +34,6 @@ enum Reader {
 pub struct Fetcher {
     reader: Reader,
     header: sam::Header,
-    cache: HashMap<(String, u64), Vec<Record>>,
 }
 
 /// One record's identity, to keep a record found twice only once.
@@ -85,14 +88,7 @@ impl Fetcher {
             (Reader::Bam(reader), header)
         };
         let parsed = Header::from_lines(header_text(&header)?.lines());
-        Ok((
-            Self {
-                reader,
-                header,
-                cache: HashMap::new(),
-            },
-            parsed,
-        ))
+        Ok((Self { reader, header }, parsed))
     }
 
     /// Every record overlapping `region`.
@@ -134,93 +130,78 @@ impl Fetcher {
         }
         Ok(out)
     }
-
-    /// Records with `name` overlapping one position, cached by position.
-    fn at(&mut self, contig: &str, pos: u64, name: &str) -> Result<Vec<Record>> {
-        let locus = (contig.to_string(), pos);
-        if !self.cache.contains_key(&locus) {
-            let records = match parse(&format!("{contig}:{pos}-{pos}")) {
-                Ok(region)
-                    if self
-                        .header
-                        .reference_sequences()
-                        .contains_key(contig.as_bytes()) =>
-                {
-                    self.query(&region)?
-                }
-                _ => Vec::new(),
-            };
-            self.cache.insert(locus.clone(), records);
-        }
-        Ok(self.cache[&locus]
-            .iter()
-            .filter(|r| r.name == name)
-            .cloned()
-            .collect())
-    }
-
-    /// Add what `records` point to but do not yet hold: mates, SA alignments and placed unmapped mates.
-    fn complete(&mut self, name: &str, records: &mut Vec<Record>) -> Result<()> {
-        let mut seen: HashSet<Key> = records.iter().map(key).collect();
-        for _ in 0..ROUNDS {
-            let mut wanted: Vec<(String, u64)> = Vec::new();
-            let has_primary = |records: &[Record], mate: Mate| {
-                records
-                    .iter()
-                    .any(|r| r.mate() == mate && r.kind() == Kind::Primary)
-            };
-            for r in records.iter() {
-                let other = match r.mate() {
-                    Mate::R1 => Some(Mate::R2),
-                    Mate::R2 => Some(Mate::R1),
-                    Mate::Single => None,
-                };
-                if let Some(other) = other
-                    && !has_primary(records, other)
-                {
-                    if r.has(flags::MATE_UNMAPPED) {
-                        if let Some(contig) = &r.contig {
-                            wanted.push((contig.clone(), r.pos));
-                        }
-                    } else if let Some(contig) = &r.mate_contig
-                        && r.mate_pos > 0
-                    {
-                        wanted.push((contig.clone(), r.mate_pos));
-                    }
-                }
-                if let Some(sa) = r.field("SA") {
-                    for part in sa.value.split(';').filter(|p| !p.is_empty()) {
-                        let cols: Vec<&str> = part.split(',').collect();
-                        if let (Some(contig), Some(Ok(pos))) =
-                            (cols.first(), cols.get(1).map(|p| p.parse::<u64>()))
-                            && !records
-                                .iter()
-                                .any(|r| r.contig.as_deref() == Some(*contig) && r.pos == pos)
-                        {
-                            wanted.push(((*contig).to_string(), pos));
-                        }
-                    }
-                }
-            }
-            let mut added = false;
-            for (contig, pos) in wanted {
-                for record in self.at(&contig, pos, name)? {
-                    if seen.insert(key(&record)) {
-                        records.push(record);
-                        added = true;
-                    }
-                }
-            }
-            if !added {
-                break;
-            }
-        }
-        Ok(())
-    }
 }
 
-/// Every template with a record in `regions`, in the order they first appear, each completed from the index.
-pub fn templates(fetcher: &mut Fetcher, regions: &[String]) -> Result<Vec<Template>> {
+/// Where a template's records point but it holds nothing yet: its mate at RNEXT
+/// and PNEXT, the alignments in SA, and an unmapped mate placed at its partner's
+/// position. XA and XB list alternative hits that have no records of their own,
+/// so they are never followed.
+fn wanted(records: &[Record]) -> Vec<(String, u64)> {
+    let has_primary = |mate: Mate| {
+        records
+            .iter()
+            .any(|r| r.mate() == mate && r.kind() == Kind::Primary)
+    };
+    let mut out = Vec::new();
+    for r in records {
+        let other = match r.mate() {
+            Mate::R1 => Some(Mate::R2),
+            Mate::R2 => Some(Mate::R1),
+            Mate::Single => None,
+        };
+        if let Some(other) = other
+            && !has_primary(other)
+        {
+            if r.has(flags::MATE_UNMAPPED) {
+                if let Some(contig) = &r.contig {
+                    out.push((contig.clone(), r.pos));
+                }
+            } else if let Some(contig) = &r.mate_contig
+                && r.mate_pos > 0
+            {
+                out.push((contig.clone(), r.mate_pos));
+            }
+        }
+        if let Some(sa) = r.field("SA") {
+            for part in sa.value.split(';').filter(|p| !p.is_empty()) {
+                let cols: Vec<&str> = part.split(',').collect();
+                if let (Some(contig), Some(Ok(pos))) =
+                    (cols.first(), cols.get(1).map(|p| p.parse::<u64>()))
+                    && !records
+                        .iter()
+                        .any(|r| r.contig.as_deref() == Some(*contig) && r.pos == pos)
+                {
+                    out.push(((*contig).to_string(), pos));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Positions merged into windows on each contig, so nearby lookups share one query.
+fn windows(mut loci: Vec<(String, u64)>) -> Vec<(String, u64, u64)> {
+    loci.sort();
+    loci.dedup();
+    let mut out: Vec<(String, u64, u64)> = Vec::new();
+    for (contig, pos) in loci {
+        match out.last_mut() {
+            Some(w) if w.0 == contig && pos <= w.2 + WINDOW_GAP && pos - w.1 <= WINDOW_SPAN => {
+                w.2 = pos;
+            }
+            _ => out.push((contig, pos, pos)),
+        }
+    }
+    out
+}
+
+/// Every template with a record in `regions`, in the order they first appear,
+/// each completed from the index. With `limit`, only that many are completed.
+pub fn templates(
+    fetcher: &mut Fetcher,
+    regions: &[String],
+    limit: Option<usize>,
+) -> Result<Vec<Template>> {
     let mut order: Vec<String> = Vec::new();
     let mut groups: HashMap<String, Vec<Record>> = HashMap::new();
     let mut seen: HashSet<Key> = HashSet::new();
@@ -236,18 +217,79 @@ pub fn templates(fetcher: &mut Fetcher, regions: &[String]) -> Result<Vec<Templa
             groups.entry(record.name.clone()).or_default().push(record);
         }
     }
-    let mut out = Vec::with_capacity(order.len());
-    for name in order {
-        let mut records = groups.remove(&name).unwrap_or_default();
-        fetcher.complete(&name, &mut records)?;
-        out.push(Template::new(name, records));
+    order.truncate(limit.unwrap_or(usize::MAX));
+    let names: HashSet<String> = order.iter().cloned().collect();
+    for _ in 0..ROUNDS {
+        let loci: Vec<(String, u64)> = order
+            .iter()
+            .flat_map(|name| wanted(&groups[name]))
+            .filter(|(contig, _)| {
+                fetcher
+                    .header
+                    .reference_sequences()
+                    .contains_key(contig.as_bytes())
+            })
+            .collect();
+        if loci.is_empty() {
+            break;
+        }
+        let mut added = false;
+        for (contig, lo, hi) in windows(loci) {
+            let region = parse(&format!("{contig}:{lo}-{hi}"))?;
+            for record in fetcher.query(&region)? {
+                if names.contains(&record.name)
+                    && seen.insert(key(&record))
+                    && let Some(group) = groups.get_mut(&record.name)
+                {
+                    group.push(record);
+                    added = true;
+                }
+            }
+        }
+        if !added {
+            break;
+        }
     }
-    Ok(out)
+    Ok(order
+        .into_iter()
+        .map(|name| {
+            let records = groups.remove(&name).unwrap_or_default();
+            Template::new(name, records)
+        })
+        .collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mates_and_sa_are_followed_but_not_alternative_hits() {
+        let line = "q\t65\tchr1\t100\t60\t50M\tchr2\t500\t0\t*\t*\tSA:Z:chr3,700,+,50M,60,0;\tXA:Z:chr4,+900,50M,1;";
+        let records = vec![Record::parse(line).unwrap()];
+        assert_eq!(
+            wanted(&records),
+            vec![("chr2".to_string(), 500), ("chr3".to_string(), 700)]
+        );
+    }
+
+    #[test]
+    fn nearby_positions_share_a_window() {
+        let loci = vec![
+            ("chr1".to_string(), 100),
+            ("chr1".to_string(), 5_000),
+            ("chr1".to_string(), 50_000),
+            ("chr2".to_string(), 100),
+        ];
+        assert_eq!(
+            windows(loci),
+            vec![
+                ("chr1".to_string(), 100, 5_000),
+                ("chr1".to_string(), 50_000, 50_000),
+                ("chr2".to_string(), 100, 100),
+            ]
+        );
+    }
 
     #[test]
     fn regions_read_like_samtools() {
