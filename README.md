@@ -270,7 +270,12 @@ Each mismatch is marked as on both strands, on one strand, or on a minority of r
 
 With `--oneline`, each family takes one line with its size per strand and its mismatches.
 
-This molecule is from the public fastquorum test reads; see `scripts/duplex-test-data.sh`.
+```bash
+squint --oneline 'grouped.bam'
+```
+
+<img src=".github/img/duplex-oneline.svg" width="100%" alt="Sixteen UMI families over TP53, one per line, each with its kind, its size per strand, strand A as upper half blocks and strand B as lower half blocks, the variants it backs as colored letters, and its mismatches counted by verdict.">
+
 
 ### A Long Read Across Three Chromosomes
 

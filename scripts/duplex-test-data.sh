@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Rebuild tests/data/duplex-tp53.sam, one duplex family over TP53 from the public
+# Rebuild tests/data/duplex-tp53.sam, one duplex family over TP53, and
+# tests/data/duplex-tp53-families.sam, a run of neighboring families, from the public
 # nf-core/fastquorum test reads (SRR6109255), aligned to chr17 and grouped by UMI.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 out="$PWD/tests/data/duplex-tp53.sam"
+families="$PWD/tests/data/duplex-tp53-families.sam"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -32,3 +34,13 @@ fgbio GroupReadsByUmi --input sorted.bam --strategy paired --edits 1 --min-map-q
 
 samtools view --no-PG -h grouped.bam \
     | awk -F '\t' '/^@/ || $1 == "SRR6109255.89288" || $1 == "SRR6109255.6308"' > "$out"
+samtools view --no-PG -h grouped.bam | awk -F '\t' '
+    /^@/ { print; next }
+    {
+        for (i = 12; i <= NF; i++) {
+            if ($i ~ /^MI:Z:/) {
+                split(substr($i, 6), id, "/")
+                if (id[1] + 0 >= 1133 && id[1] + 0 <= 1148) print
+            }
+        }
+    }' > "$families"

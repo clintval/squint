@@ -37,6 +37,7 @@ samtools view -h "$HIFI" 'chr7:55019000-55019100' \
     | squint --tags=MM,np,rq,HP,PS | image '5mC calls on a HiFi read' hifi-5mc
 
 squint 'tests/data/duplex-tp53.sam' | image 'A duplex UMI family over TP53' duplex-family
+squint --oneline 'tests/data/duplex-tp53-families.sam' | image 'UMI families over TP53, one per line' duplex-oneline
 
 read='m84039_230928_213653_s3/187503043/ccs'
 {

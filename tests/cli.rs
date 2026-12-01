@@ -151,6 +151,20 @@ fn oneline_draws_a_line_per_family() {
 }
 
 #[test]
+fn oneline_draws_real_duplex_families() {
+    let path = data("duplex-tp53-families.sam");
+    let out = draw(&[
+        "-w",
+        "100",
+        "--color",
+        "never",
+        "--oneline",
+        path.to_str().unwrap(),
+    ]);
+    golden("duplex-tp53-oneline", &out);
+}
+
+#[test]
 fn oneline_draws_a_line_per_template() {
     let mut input = String::new();
     for name in ["pair-overlap", "split-read", "lone-mate", "rf-spliced-dup"] {
