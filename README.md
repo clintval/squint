@@ -50,11 +50,12 @@ chimeric reads gain a read axis that places each alignment along the read.
 EXAMPLES
 
   squint 'in.bam'
+  squint 'in.bam' 'chr7:55,200,000-55,202,000'
   samtools view -h 'in.bam' 'chr7:55191700-55192000' | squint
   squint --oneline 'in.bam' | less -R
   squint --tags=CB,RX 'unmapped.bam'
 
-Usage: squint [OPTIONS] [INPUT]
+Usage: squint [OPTIONS] [INPUT] [REGION]...
 
 Arguments:
   [INPUT]
@@ -62,7 +63,17 @@ Arguments:
           
           [default: -]
 
+  [REGION]...
+          Regions of an indexed BAM or CRAM, such as chr7 or chr7:55,200,000-55,202,000.
+          
+          Each template with a record in a region is drawn whole: its mate,
+          supplementary alignments and placed unmapped mate are fetched from the
+          index wherever they are.
+
 Options:
+      --region <REGION>
+          A region, as for REGION; repeat it for more.
+
   -r, --reference <FASTA>
           Indexed FASTA that CRAM records were compressed against.
 
@@ -148,8 +159,17 @@ Draw every template in a file, or pipe records in from `samtools`:
 
 ```bash
 squint 'in.bam'
-samtools view -h 'in.bam' 'chr7:55174000-55175500' | squint
+samtools view -h 'in.bam' | squint
 ```
+
+Query regions of an indexed BAM or CRAM like `samtools`, and each template is drawn whole, with its mate and supplementary alignments fetched from the index wherever they are:
+
+```bash
+squint 'in.bam' 'chr7:55,200,000-55,202,000'
+squint --reference 'ref.fa' 'in.cram' 'chr7:55,201,000'
+```
+
+Install completions for your shell with `squint --completions zsh`, or bash, fish, elvish or powershell.
 
 ## Examples
 

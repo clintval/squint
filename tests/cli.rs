@@ -320,6 +320,64 @@ fn at_marks_a_position_and_lists_each_base() {
     assert!(String::from_utf8(bad).unwrap().contains("CONTIG:POSITION"));
 }
 
+fn indexed(name: &str) -> String {
+    data(&format!("indexed/{name}"))
+        .to_str()
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn regions_fetch_each_template_whole_from_the_index() {
+    let bam = indexed("reads.bam");
+    let out = draw(&[
+        "--oneline",
+        "-w",
+        "120",
+        &bam,
+        "chrA:100-120",
+        "--region",
+        "chrA:200-210",
+    ]);
+    let far = out.lines().find(|l| l.starts_with("far")).unwrap();
+    assert!(
+        far.contains("●●"),
+        "the far mate is fetched, not drawn from mate fields: {far}"
+    );
+    let split = out.lines().find(|l| l.starts_with("split")).unwrap();
+    assert!(
+        split.contains("●●●") && split.contains("chrB:300"),
+        "{split}"
+    );
+    assert!(!out.contains("orphan"));
+}
+
+#[test]
+fn regions_find_a_placed_unmapped_mate() {
+    let out = draw(&["-w", "100", &indexed("reads.bam"), "chrA:250-255"]);
+    assert!(out.contains("R2       · unmapped"), "{out}");
+}
+
+#[test]
+fn crams_are_read_whole_and_by_region_with_a_reference() {
+    let (cram, fasta) = (indexed("reads.cram"), indexed("ref.fa"));
+    let whole = draw(&["--oneline", "-r", &fasta, &cram]);
+    // Sorted by position, a whole-file stream meets each mate on its own.
+    assert_eq!(whole.lines().count(), 7, "{whole}");
+    let region = draw(&["-r", &fasta, &cram, "chrA:200-210"]);
+    assert!(region.contains("R1 sup   ▶ chrB:300"), "{region}");
+}
+
+#[test]
+fn regions_need_an_indexed_file() {
+    squint()
+        .args(["-", "chrA:1-10"])
+        .write_stdin("")
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("indexed BAM or CRAM"));
+}
+
 #[test]
 fn a_malformed_record_is_an_error() {
     squint()

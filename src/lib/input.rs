@@ -174,8 +174,9 @@ fn open_bam(reader: BufReader<Box<dyn Read + Send>>) -> Result<Input> {
     })
 }
 
-fn open_cram(reader: BufReader<Box<dyn Read + Send>>, reference: Option<&Path>) -> Result<Input> {
-    let repository = match reference {
+/// The reference sequences a CRAM is decoded against, from an indexed FASTA.
+pub fn repository(reference: Option<&Path>) -> Result<fasta::Repository> {
+    Ok(match reference {
         Some(path) => {
             let fasta = fasta::io::indexed_reader::Builder::default()
                 .build_from_path(path)
@@ -183,9 +184,12 @@ fn open_cram(reader: BufReader<Box<dyn Read + Send>>, reference: Option<&Path>) 
             fasta::Repository::new(fasta::repository::adapters::IndexedReader::new(fasta))
         }
         None => fasta::Repository::default(),
-    };
+    })
+}
+
+fn open_cram(reader: BufReader<Box<dyn Read + Send>>, reference: Option<&Path>) -> Result<Input> {
     let mut reader = cram::io::reader::Builder::default()
-        .set_reference_sequence_repository(repository)
+        .set_reference_sequence_repository(repository(reference)?)
         .build_from_reader(reader);
     let header = reader
         .read_header()
@@ -222,7 +226,7 @@ fn receive(receiver: Receiver<Result<String>>) -> impl Iterator<Item = Result<Re
         .map(|line| line.and_then(|line| Record::parse(&line)))
 }
 
-fn header_text(header: &sam::Header) -> Result<String> {
+pub fn header_text(header: &sam::Header) -> Result<String> {
     let mut writer = sam::io::Writer::new(Vec::new());
     writer
         .write_header(header)

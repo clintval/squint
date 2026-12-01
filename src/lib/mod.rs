@@ -13,6 +13,7 @@ pub mod layout;
 pub mod mods;
 pub mod oneline;
 pub mod record;
+pub mod region;
 pub mod template;
 pub mod values;
 pub mod view;
@@ -22,7 +23,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 
-use crate::template::Templates;
+use crate::template::{Template, Templates};
 pub use crate::view::TagChoice;
 
 /// Columns used when the output is not a terminal.
@@ -52,6 +53,8 @@ pub struct Args {
     pub links: When,
     pub bases: bool,
     pub at: Option<(String, u64)>,
+    /// Regions to query on an indexed BAM or CRAM, completing each template from the index.
+    pub regions: Vec<String>,
 }
 
 /// Whether to write ANSI colors, honoring `NO_COLOR` in auto mode.
@@ -75,21 +78,30 @@ pub fn width(requested: Option<usize>) -> usize {
 }
 
 pub fn run(args: &Args) -> Result<()> {
-    let input = input::open(&args.input, args.reference.as_deref())?;
+    let (header, templates): (input::Header, Box<dyn Iterator<Item = Result<Template>>>) =
+        if args.regions.is_empty() {
+            let input = input::open(&args.input, args.reference.as_deref())?;
+            (input.header.clone(), Box::new(Templates::new(input)))
+        } else {
+            let (mut fetcher, header) =
+                region::Fetcher::open(&args.input, args.reference.as_deref())?;
+            let templates = region::templates(&mut fetcher, &args.regions)?;
+            (header, Box::new(templates.into_iter().map(Ok)))
+        };
     let opts = view::Options {
         width: width(args.width),
         tags: args.tags.clone(),
-        programs: input.header.programs.clone(),
+        programs: header.programs.clone(),
         mods: args.mods.clone(),
         mod_threshold: args.mod_threshold,
-        lengths: input.header.lengths.clone(),
+        lengths: header.lengths.clone(),
         bases: args.bases,
         at: args.at.clone(),
         igv: match args.links {
             When::Never => None,
             When::Auto if !io::stdout().is_terminal() => None,
             _ => Some(igv::Igv {
-                file: igv::source(&args.input, &input.header.programs_lines),
+                file: igv::source(&args.input, &header.programs_lines),
             }),
         },
     };
@@ -103,7 +115,7 @@ pub fn run(args: &Args) -> Result<()> {
         if args.limit == Some(0) {
             return Ok(());
         }
-        for (i, template) in Templates::new(input).enumerate() {
+        for (i, template) in templates.enumerate() {
             let template = template?;
             if i > 0 && !args.oneline {
                 out.write_all(b"\n")?;

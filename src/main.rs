@@ -69,6 +69,7 @@ pub(crate) const CARGO_STYLING: Styles = Styles::styled()
 /// EXAMPLES
 ///
 ///   squint 'in.bam'
+///   squint 'in.bam' 'chr7:55,200,000-55,202,000'
 ///   samtools view -h 'in.bam' 'chr7:55191700-55192000' | squint
 ///   squint --oneline 'in.bam' | less -R
 ///   squint --tags=CB,RX 'unmapped.bam'
@@ -87,6 +88,18 @@ struct Cli {
     /// SAM, BAM or CRAM, or `-` for standard input. The format is detected.
     #[arg(value_name = "INPUT", default_value = "-", verbatim_doc_comment)]
     input: PathBuf,
+
+    /// Regions of an indexed BAM or CRAM, such as chr7 or chr7:55,200,000-55,202,000.
+    ///
+    /// Each template with a record in a region is drawn whole: its mate,
+    /// supplementary alignments and placed unmapped mate are fetched from the
+    /// index wherever they are.
+    #[arg(value_name = "REGION", verbatim_doc_comment)]
+    region: Vec<String>,
+
+    /// A region, as for REGION; repeat it for more.
+    #[arg(long = "region", value_name = "REGION", verbatim_doc_comment)]
+    regions: Vec<String>,
 
     /// Indexed FASTA that CRAM records were compressed against.
     #[arg(short = 'r', long, value_name = "FASTA", verbatim_doc_comment)]
@@ -430,6 +443,7 @@ fn main() -> Result<(), Error> {
         links: cli.links,
         bases: cli.bases && !cli.no_bases,
         at: cli.at,
+        regions: cli.region.into_iter().chain(cli.regions).collect(),
     };
 
     match run(&args) {
