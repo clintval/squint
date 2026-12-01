@@ -94,7 +94,7 @@ def render(rows, title):
         f"<title>{escape(title)}</title>",
         f'<rect width="100%" height="100%" rx="10" fill="{BG}"/>',
         '<circle cx="20" cy="18" r="6" fill="#ff5f57"/><circle cx="40" cy="18" r="6" fill="#febc2e"/><circle cx="60" cy="18" r="6" fill="#28c840"/>',
-        f'<g font-family="\'FiraCode Nerd Font Mono\', \'Fira Code\', \'JetBrains Mono\', SFMono-Regular, Menlo, Consolas, monospace" font-size="{FONT}" xml:space="preserve">',
+        f'<g font-family="\'FiraCode Nerd Font Mono\', \'Fira Code\', \'JetBrains Mono\', SFMono-Regular, Menlo, Consolas, monospace" font-size="{FONT}" text-anchor="middle" xml:space="preserve">',
     ]
     for y, cells in enumerate(rows):
         top = PAD_TOP + y * CELL_H
@@ -164,7 +164,7 @@ def render(rows, title):
             if dim:
                 attrs += ' opacity="0.55"'
             glyphs = "".join(
-                f'<tspan x="{PAD_X + (start + i) * CELL_W:.1f}">{escape(c)}</tspan>' for i, c in enumerate(run)
+                f'<tspan x="{PAD_X + (start + i + 0.5) * CELL_W:.1f}">{escape(c)}</tspan>' for i, c in enumerate(run)
             )
             out.append(f'<text y="{base:.2f}"{attrs}>{glyphs}</text>')
     out.append("</g></svg>")

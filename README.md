@@ -213,7 +213,7 @@ Matching bases are dim, so mismatches stand out; deletions are red, insertions a
 Scan many templates at once with `--oneline`, where upper half blocks are R1 and lower half blocks are R2.
 
 ```bash
-samtools view 'egfr.bam' | squint --oneline -n 8
+squint --oneline -n 8 'egfr.bam'
 ```
 
 <img src=".github/img/oneline.svg" width="100%" alt="Eight read pairs, one per line, with R1 as upper half blocks and R2 as lower half blocks joined by a line, each with its MAPQ and locus.">
