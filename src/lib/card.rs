@@ -211,6 +211,7 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
         mods: opts.mods.clone(),
         mod_threshold: opts.mod_threshold,
         lengths: std::collections::HashMap::new(),
+        igv: None,
     }
     .shown_tags(&[r]);
     if shown.is_empty() {

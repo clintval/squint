@@ -261,6 +261,27 @@ fn arrowheads_survive_clips_and_mismatches() {
 }
 
 #[test]
+fn links_open_the_input_in_igv() {
+    let path = data("pair-overlap.sam");
+    let out = squint()
+        .args([
+            "--links",
+            "always",
+            "--color",
+            "never",
+            path.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert!(out.contains("\u{1b}]8;;http://localhost:60151/goto?locus=chr7:55191680-"));
+    assert!(out.contains("\u{1b}]8;;\u{1b}\\"));
+}
+
+#[test]
 fn a_malformed_record_is_an_error() {
     squint()
         .args(["--color", "never", "-"])

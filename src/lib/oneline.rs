@@ -1,6 +1,6 @@
 //! One line per template: upper half blocks for R1, lower half blocks for R2.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::canvas::Canvas;
 use crate::glyphs::{
@@ -10,6 +10,7 @@ use crate::glyphs::{
 use crate::layout::{Panel, extent, panels, segments};
 use crate::record::{Kind, Mate, Op, flags};
 use crate::template::{Orientation, Template};
+use crate::view::Options;
 use ratatui_core::style::Color;
 
 const NAME: usize = 21;
@@ -41,12 +42,8 @@ fn short_name(name: &str) -> String {
     format!("{head}…{tail}")
 }
 
-/// One template's line; `lengths` holds contig lengths for its integrity checks.
-pub fn line<S: std::hash::BuildHasher>(
-    t: &Template,
-    width: usize,
-    lengths: &HashMap<String, u64, S>,
-) -> Canvas {
+pub fn line(t: &Template, opts: &Options) -> Canvas {
+    let width = opts.width;
     let mut cv = Canvas::new(width);
     let y = cv.row();
     let orientation = t.orientation();
@@ -196,7 +193,7 @@ pub fn line<S: std::hash::BuildHasher>(
         };
         x = cv.put(y, x, mapq_pie(r.mapq), style);
     }
-    let problems = crate::checks::check(t, lengths);
+    let problems = crate::checks::check(t, &opts.lengths);
     if !problems.is_empty() {
         let color = if problems
             .iter()
@@ -224,12 +221,21 @@ pub fn line<S: std::hash::BuildHasher>(
     }
     if contigs.len() == 1 {
         let start = shown.iter().map(|r| r.pos).min().unwrap_or(0);
-        cv.put(
+        let end = shown.iter().map(|r| r.end()).max().unwrap_or(start);
+        let after = cv.put(
             y,
             x.saturating_sub(1),
             &format!(":{}", thousands(start)),
             faint(),
         );
+        if let Some(igv) = &opts.igv {
+            cv.link(
+                y,
+                NAME + 25 + GLYPH,
+                after - 1,
+                igv.url(contigs[0], start.saturating_sub(20).max(1), end + 20),
+            );
+        }
     }
     cv
 }

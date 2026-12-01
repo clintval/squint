@@ -77,6 +77,19 @@ Options:
           [default: auto]
           [possible values: auto, always, never]
 
+      --links <WHEN>
+          Link each locus to IGV desktop, which must be running with its batch port (60151) on.
+          
+          A link loads the input file into IGV, alongside any open tracks, and jumps
+          to the locus. For standard input, the file comes from the last
+          samtools view in the header; without one, links only jump.
+          
+            auto    when writing to a terminal
+            always  even when piped
+            never   no links
+          
+          [default: auto]
+
   -n, --limit <N>
           Draw at most this many templates.
 
@@ -106,6 +119,7 @@ Long chimeric reads gain a read axis and a list of junctions, and base modificat
 Records stream through: neighbors that share a name are drawn together, and a mate drawn elsewhere is placed from RNEXT, PNEXT and MC.
 Proper pairs get a green check, and records that disagree with themselves or their mate, in the spirit of Picard's `ValidateSamFile`, get a problems section in red.
 Drawings are box drawing in color, honoring `NO_COLOR`.
+In a terminal, each locus is a link that opens the input file at that spot in a running IGV desktop.
 
 ## Quick Start
 

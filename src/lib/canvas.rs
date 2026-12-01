@@ -11,6 +11,8 @@ use unicode_width::UnicodeWidthStr;
 
 pub struct Canvas {
     buffer: Buffer,
+    /// Hyperlinks as (row, first column, last column, URL).
+    links: Vec<(usize, usize, usize, String)>,
 }
 
 impl Canvas {
@@ -18,6 +20,7 @@ impl Canvas {
         let width = u16::try_from(width).unwrap_or(u16::MAX);
         Self {
             buffer: Buffer::empty(Rect::new(0, 0, width, 0)),
+            links: Vec::new(),
         }
     }
 
@@ -49,6 +52,13 @@ impl Canvas {
         x + text.width()
     }
 
+    /// Make columns `x0` through `x1` of row `y` a hyperlink to `url`.
+    pub fn link(&mut self, y: usize, x0: usize, x1: usize, url: String) {
+        if x0 <= x1 && x1 < self.width() {
+            self.links.push((y, x0, x1, url));
+        }
+    }
+
     pub fn symbol(&self, y: usize, x: usize) -> &str {
         match (u16::try_from(x), u16::try_from(y)) {
             (Ok(x), Ok(y)) => self.buffer.cell((x, y)).map_or(" ", |c| c.symbol()),
@@ -58,6 +68,10 @@ impl Canvas {
 
     /// Append every row of `other`, clipped or padded to this canvas's width.
     pub fn append(&mut self, other: &Canvas) {
+        let offset = self.height();
+        for (y, x0, x1, url) in &other.links {
+            self.links.push((y + offset, *x0, *x1, url.clone()));
+        }
         for y in 0..other.height() {
             let row = self.row();
             for x in 0..other.width().min(self.width()) {
@@ -73,10 +87,12 @@ impl Canvas {
         }
     }
 
-    /// The rows as text, with ANSI styles when `color` is on; trailing spaces are dropped.
+    /// The rows as text, with ANSI styles when `color` is on and OSC 8 hyperlinks
+    /// wherever links were made; trailing spaces are dropped.
     pub fn render(&self, color: bool) -> String {
         let mut out = String::new();
         for y in 0..self.buffer.area.height {
+            let row = usize::from(y);
             let mut line = String::new();
             let mut plain_len = 0;
             let mut current = Style::default();
@@ -85,12 +101,27 @@ impl Canvas {
                 let cell = &self.buffer[(x, y)];
                 let symbol = cell.symbol();
                 let style = cell.style();
+                let link = self
+                    .links
+                    .iter()
+                    .find(|(ly, x0, x1, _)| *ly == row && (*x0..=*x1).contains(&usize::from(x)));
+                if let Some((_, x0, _, url)) = link
+                    && *x0 == usize::from(x)
+                {
+                    let _ = write!(line, "\x1b]8;;{url}\x1b\\");
+                }
                 if color && style != current {
                     line.push_str(&sgr(style));
                     current = style;
                 }
                 line.push_str(symbol);
                 if symbol != " " || style.bg.is_some_and(|bg| bg != Color::Reset) {
+                    plain_len = line.len();
+                }
+                if let Some((_, _, x1, _)) = link
+                    && *x1 == usize::from(x)
+                {
+                    line.push_str("\x1b]8;;\x1b\\");
                     plain_len = line.len();
                 }
                 x += u16::try_from(symbol.width().max(1)).unwrap_or(1);

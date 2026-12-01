@@ -6,6 +6,7 @@ pub mod checks;
 pub mod dictionary;
 pub mod frame;
 pub mod glyphs;
+pub mod igv;
 pub mod input;
 pub mod layout;
 pub mod mods;
@@ -47,6 +48,7 @@ pub struct Args {
     pub limit: Option<usize>,
     pub mods: Option<Vec<String>>,
     pub mod_threshold: f64,
+    pub links: When,
 }
 
 /// Whether to write ANSI colors, honoring `NO_COLOR` in auto mode.
@@ -78,6 +80,13 @@ pub fn run(args: &Args) -> Result<()> {
         mods: args.mods.clone(),
         mod_threshold: args.mod_threshold,
         lengths: input.header.lengths.clone(),
+        igv: match args.links {
+            When::Never => None,
+            When::Auto if !io::stdout().is_terminal() => None,
+            _ => Some(igv::Igv {
+                file: igv::source(&args.input, &input.header.programs_lines),
+            }),
+        },
     };
     let color = use_color(args.color);
     let stdout = io::stdout();
@@ -95,7 +104,7 @@ pub fn run(args: &Args) -> Result<()> {
                 out.write_all(b"\n")?;
             }
             let canvas = if args.oneline {
-                oneline::line(&template, opts.width, &opts.lengths)
+                oneline::line(&template, &opts)
             } else {
                 view::template(&template, &opts)
             };

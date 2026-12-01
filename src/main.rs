@@ -120,6 +120,25 @@ struct Cli {
     )]
     color: When,
 
+    /// Link each locus to IGV desktop, which must be running with its batch port (60151) on.
+    ///
+    /// A link loads the input file into IGV, alongside any open tracks, and jumps
+    /// to the locus. For standard input, the file comes from the last
+    /// `samtools view` in the header; without one, links only jump.
+    ///
+    ///   auto    when writing to a terminal
+    ///   always  even when piped
+    ///   never   no links
+    #[arg(
+        long,
+        value_enum,
+        value_name = "WHEN",
+        default_value_t = When::Auto,
+        hide_possible_values = true,
+        verbatim_doc_comment
+    )]
+    links: When,
+
     /// Draw at most this many templates.
     #[arg(short = 'n', long, value_name = "N", verbatim_doc_comment)]
     limit: Option<usize>,
@@ -355,6 +374,7 @@ fn main() -> Result<(), Error> {
         limit: cli.limit,
         mods: cli.mods,
         mod_threshold: cli.mod_threshold,
+        links: cli.links,
     };
 
     match run(&args) {

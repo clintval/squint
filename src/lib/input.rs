@@ -40,12 +40,15 @@ pub struct Header {
     pub programs: Vec<String>,
     /// Contig lengths from `@SQ` SN and LN values.
     pub lengths: HashMap<String, u64>,
+    /// The `@PG` lines as written.
+    pub programs_lines: Vec<String>,
 }
 
 impl Header {
     pub fn from_lines<'a>(lines: impl IntoIterator<Item = &'a str>) -> Self {
         let mut programs = Vec::new();
         let mut lengths = HashMap::new();
+        let mut programs_lines = Vec::new();
         for line in lines {
             if line.starts_with("@SQ") {
                 let value = |key: &str| {
@@ -62,6 +65,7 @@ impl Header {
             if !line.starts_with("@PG") {
                 continue;
             }
+            programs_lines.push(line.to_string());
             for field in line.split('\t').skip(1) {
                 let Some((key, value)) = field.split_once(':') else {
                     continue;
@@ -85,7 +89,11 @@ impl Header {
                 }
             }
         }
-        Self { programs, lengths }
+        Self {
+            programs,
+            lengths,
+            programs_lines,
+        }
     }
 }
 

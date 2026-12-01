@@ -13,6 +13,7 @@ use crate::glyphs::{
     PURPLE, base_style, bold, compact, contig_chip, contig_style, dim, faint, fg, human_bp,
     mapq_pie, mapq_style, orientation_color, plain, qual_stats, qual_style, spark, thousands,
 };
+use crate::igv::Igv;
 use crate::layout::{BREAK, Panel, Placed, SV_MIN, panels, tick_step};
 use crate::record::{Kind, Mate, Op, Record, flags};
 use crate::template::{Orientation, Template};
@@ -38,6 +39,8 @@ pub struct Options {
     pub mod_threshold: f64,
     /// Contig lengths from the header, for checking alignment ends.
     pub lengths: HashMap<String, u64>,
+    /// Link loci to IGV desktop when set.
+    pub igv: Option<Igv>,
 }
 
 impl Options {
@@ -147,7 +150,7 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     divider(&mut cv, "records");
 
     for r in &t.records {
-        record_row(&mut cv, r, color, width);
+        record_row(&mut cv, r, color, width, opts.igv.as_ref());
     }
 
     let problems = checks::check(t, &opts.lengths);
@@ -810,7 +813,7 @@ pub fn cigar_spans(r: &Record) -> Spans {
     out
 }
 
-fn record_row(cv: &mut Canvas, r: &Record, color: Color, width: usize) {
+fn record_row(cv: &mut Canvas, r: &Record, color: Color, width: usize, igv: Option<&Igv>) {
     let y = cv.row();
     let secondary = r.kind() == Kind::Secondary;
     cv.put(
@@ -835,6 +838,14 @@ fn record_row(cv: &mut Canvas, r: &Record, color: Color, width: usize) {
     let contig = r.contig.as_deref().unwrap_or("*");
     let x = cv.put(y, 13, contig, contig_style(contig));
     let x = cv.put(y, x, &format!(":{}", thousands(r.pos)), plain());
+    if let Some(igv) = igv {
+        cv.link(
+            y,
+            13,
+            x - 1,
+            igv.url(contig, r.pos.saturating_sub(20).max(1), r.end() + 20),
+        );
+    }
     let x = (x + 2).max(33);
     cv.put(y, x, mapq_pie(r.mapq), mapq_style(r.mapq));
     let x = cv.put(y, x + 1, &format!("{:>2}", r.mapq), faint()) + 2;
