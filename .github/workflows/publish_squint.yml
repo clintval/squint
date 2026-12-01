@@ -58,6 +58,7 @@ jobs:
     name: tests
     needs: on-main-branch-check
     permissions:
+      checks: write  # for the Coveralls step in the called workflow
       contents: read  # to check out the repository in the called workflow
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] GitHub does not document $/ for reusable workflows
 
