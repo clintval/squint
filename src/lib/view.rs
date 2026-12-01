@@ -10,7 +10,7 @@ use crate::checks::{self, Severity};
 use crate::dictionary::{Dictionary, Group, Render};
 use crate::frame::{divider, frame, spans};
 use crate::glyphs::{
-    PURPLE, base_style, bold, compact, contig_chip, contig_style, dim, faint, fg, human_bp,
+    PURPLE, base_style, bold, chip, compact, contig_chip, contig_style, dim, faint, fg, human_bp,
     mapq_pie, mapq_style, orientation_color, plain, qual_stats, qual_style, spark, thousands,
 };
 use crate::igv::Igv;
@@ -149,8 +149,31 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
 
     divider(&mut cv, "records");
 
+    let trial = |r: &Record, detail: Detail, columns: Columns| {
+        record_row(
+            &mut Canvas::new(width),
+            r,
+            color,
+            width,
+            None,
+            detail,
+            columns,
+        )
+    };
+    let columns = Columns {
+        nm: t
+            .records
+            .iter()
+            .map(|r| trial(r, DETAILS[0], Columns::default()).cigar_end + 3)
+            .max()
+            .unwrap_or(0),
+    };
+    let detail = DETAILS
+        .into_iter()
+        .find(|&d| t.records.iter().all(|r| !trial(r, d, columns).wrapped))
+        .unwrap_or(DETAILS[DETAILS.len() - 1]);
     for r in &t.records {
-        record_row(&mut cv, r, color, width, opts.igv.as_ref());
+        record_row(&mut cv, r, color, width, opts.igv.as_ref(), detail, columns);
     }
 
     let problems = checks::check(t, &opts.lengths);
@@ -170,6 +193,12 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
         &vec![(t.name.clone(), bold())],
         &with_problems(summary(t, orientation), &problems),
     );
+    if let Some(igv) = &opts.igv {
+        let loci = crate::igv::loci(t);
+        if !loci.is_empty() {
+            cv.link(top, 3, 2 + t.name.width(), igv.url_many(&loci));
+        }
+    }
     cv
 }
 
@@ -261,10 +290,7 @@ pub fn summary(t: &Template, orientation: Orientation) -> Spans {
         | Orientation::Unmapped => {
             out.push((orientation.label().into(), bold().fg(color)));
         }
-        _ => out.push((
-            format!(" {} ", orientation.label()),
-            bold().fg(Color::Black).bg(color),
-        )),
+        _ => out.push((format!(" {} ", orientation.label()), chip(color))),
     }
     let primaries: Vec<&Record> = t
         .records
@@ -707,9 +733,7 @@ fn glyphs(p: &Placed, panel: &Panel, color: Color) -> Cells {
             })
             .flatten();
         let style = match mismatch {
-            Some(&(_, b)) => bold()
-                .fg(Color::Black)
-                .bg(base_style(b).fg.unwrap_or(Color::Red)),
+            Some(&(_, b)) => chip(base_style(b).fg.unwrap_or(Color::Red)),
             None if secondary => dim(bold().fg(color)),
             None => bold().fg(color),
         };
@@ -813,7 +837,51 @@ pub fn cigar_spans(r: &Record) -> Spans {
     out
 }
 
-fn record_row(cv: &mut Canvas, r: &Record, color: Color, width: usize, igv: Option<&Igv>) {
+/// How much of NM and AS a record row shows: the score bar and the divergence rate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Detail {
+    bar: bool,
+    rate: bool,
+}
+
+/// Where a template's record rows put NM, chosen so it sits just after the longest CIGAR.
+#[derive(Clone, Copy, Debug, Default)]
+struct Columns {
+    nm: usize,
+}
+
+/// What drawing a record row found: where its CIGAR ended and whether its flags wrapped.
+struct Fit {
+    cigar_end: usize,
+    wrapped: bool,
+}
+
+/// From richest to plainest; a template uses the richest that keeps every row on one line.
+const DETAILS: [Detail; 3] = [
+    Detail {
+        bar: true,
+        rate: true,
+    },
+    Detail {
+        bar: false,
+        rate: true,
+    },
+    Detail {
+        bar: false,
+        rate: false,
+    },
+];
+
+/// Draw one record's row.
+fn record_row(
+    cv: &mut Canvas,
+    r: &Record,
+    color: Color,
+    width: usize,
+    igv: Option<&Igv>,
+    detail: Detail,
+    columns: Columns,
+) -> Fit {
     let y = cv.row();
     let secondary = r.kind() == Kind::Secondary;
     cv.put(
@@ -827,7 +895,10 @@ fn record_row(cv: &mut Canvas, r: &Record, color: Color, width: usize, igv: Opti
         cv.put(y, 11, "·", faint());
         cv.put(y, 13, "unmapped", faint());
         spans(cv, y, 73, &flag_spans(r));
-        return;
+        return Fit {
+            cigar_end: 0,
+            wrapped: false,
+        };
     }
     cv.put(
         y,
@@ -849,23 +920,119 @@ fn record_row(cv: &mut Canvas, r: &Record, color: Color, width: usize, igv: Opti
     let x = (x + 2).max(33);
     cv.put(y, x, mapq_pie(r.mapq), mapq_style(r.mapq));
     let x = cv.put(y, x + 1, &format!("{:>2}", r.mapq), faint()) + 2;
-    let mut x = spans(cv, y, x, &cigar_spans(r));
-    x = (x + 2).max(55);
-    for key in ["NM", "AS"] {
-        if let Some(f) = r.field(key) {
-            x = cv.put(y, x, &format!("{key} "), faint());
-            x = cv.put(y, x, &format!("{:<5}", f.value), plain()) + 1;
-        }
+    let cigar_end = spans(cv, y, x, &cigar_spans(r));
+    let mut x = (cigar_end + 3).max(columns.nm);
+    if let Some(nm) = r.int_field("NM") {
+        spans(cv, y, x, &edit_spans(r, nm, detail.rate));
+        x += if detail.rate { 12 } else { 6 };
     }
-    x = (x + 1).max(73);
+    if let Some(score) = r.int_field("AS") {
+        spans(cv, y, x, &score_spans(r, score, detail.bar));
+        x += if detail.bar { 21 } else { 15 };
+    }
+    x += 2;
     let words = flag_spans(r);
     let needed: usize = words.iter().map(|(t, _)| t.width()).sum();
-    let (y, x) = if x + needed > width.saturating_sub(2) {
-        (cv.row(), 13)
-    } else {
-        (y, x)
-    };
+    let wrapped = x + needed > width.saturating_sub(2);
+    let (y, x) = if wrapped { (cv.row(), 13) } else { (y, x) };
     spans(cv, y, x, &words);
+    Fit { cigar_end, wrapped }
+}
+
+/// Bases aligned to the reference or inserted: what NM is counted over.
+fn aligned_bases(r: &Record) -> u64 {
+    r.cigar
+        .iter()
+        .filter(|(_, op)| {
+            matches!(
+                op,
+                Op::Match | Op::SeqMatch | Op::SeqMismatch | Op::Insertion | Op::Deletion
+            )
+        })
+        .map(|(n, _)| u64::from(*n))
+        .sum()
+}
+
+/// NM colored by how far the alignment diverges: green at 0, plain below 2%,
+/// yellow below 5% and red above, followed by the rate.
+fn edit_spans(r: &Record, nm: i64, with_rate: bool) -> Spans {
+    let bases = aligned_bases(r).max(1);
+    // Display only: a rate from small counts.
+    #[allow(clippy::cast_precision_loss)]
+    let rate = nm.max(0) as f64 / bases as f64 * 100.0;
+    let color = match rate {
+        0.0 => Some(Color::Green),
+        r if r < 2.0 => None,
+        r if r < 5.0 => Some(Color::Yellow),
+        _ => Some(Color::Red),
+    };
+    let style = color.map_or(plain(), |c| bold().fg(c));
+    let mut out = vec![("NM ".to_string(), faint()), (nm.to_string(), style)];
+    if nm > 0 && with_rate {
+        let text = if rate < 10.0 {
+            format!(" {rate:.1}%")
+        } else {
+            format!(" {rate:.0}%")
+        };
+        out.push((text, color.map_or(faint(), fg)));
+    }
+    out
+}
+
+/// AS with a bar of the score over the bases in SEQ, then the second-best
+/// score, colored by how much worse it is.
+fn score_spans(r: &Record, score: i64, with_bar: bool) -> Spans {
+    const BAR: usize = 5;
+    let length: u64 = r
+        .cigar
+        .iter()
+        .filter(|(_, op)| *op != Op::HardClip && op.consumes_query())
+        .map(|(n, _)| u64::from(*n))
+        .sum::<u64>()
+        .max(1);
+    // Display only: a ratio of small scores.
+    #[allow(clippy::cast_precision_loss)]
+    let ratio = (score.max(0) as f64 / length as f64).min(1.0);
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    let filled = (ratio * BAR as f64).round() as usize;
+    let color = if ratio >= 0.9 {
+        Color::Green
+    } else if ratio >= 0.6 {
+        Color::Yellow
+    } else {
+        Color::Red
+    };
+    let mut out = vec![
+        ("AS ".to_string(), faint()),
+        (format!("{score:<4}"), plain()),
+    ];
+    if with_bar {
+        out.push(("▰".repeat(filled), fg(color)));
+        out.push(("▱".repeat(BAR - filled), dim(faint())));
+    }
+    if let Some(xs) = r
+        .int_field("XS")
+        .filter(|_| r.field("XS").is_some_and(|f| f.kind == 'i'))
+    {
+        let margin = score - xs;
+        let color = if margin <= 0 {
+            Color::Red
+        } else if margin * 10 < score.max(1) {
+            Color::Yellow
+        } else {
+            Color::DarkGray
+        };
+        out.push((
+            if with_bar { " ▸ XS " } else { "▸ XS " }.to_string(),
+            faint(),
+        ));
+        out.push((xs.to_string(), bold().fg(color)));
+    }
+    out
 }
 
 /// A group's name at the right of row `y`, when the values leave room for it.

@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use unicode_width::UnicodeWidthStr;
+
 use crate::canvas::Canvas;
 use crate::glyphs::{
     bold, contig_style, dim, faint, fg, human_bp, mapq_pie, mapq_style, orientation_color,
@@ -219,22 +221,26 @@ pub fn line(t: &Template, opts: &Options) -> Canvas {
     for c in &contigs {
         x = cv.put(y, x, c, contig_style(c)) + 1;
     }
+    let mut last = x.saturating_sub(2);
     if contigs.len() == 1 {
         let start = shown.iter().map(|r| r.pos).min().unwrap_or(0);
-        let end = shown.iter().map(|r| r.end()).max().unwrap_or(start);
-        let after = cv.put(
+        last = cv.put(
             y,
             x.saturating_sub(1),
             &format!(":{}", thousands(start)),
             faint(),
-        );
-        if let Some(igv) = &opts.igv {
-            cv.link(
-                y,
-                NAME + 25 + GLYPH,
-                after - 1,
-                igv.url(contigs[0], start.saturating_sub(20).max(1), end + 20),
-            );
+        ) - 1;
+    }
+    if let Some(igv) = &opts.igv {
+        let loci = crate::igv::loci(t);
+        if !loci.is_empty() {
+            let url = igv.url_many(&loci);
+            let name = short_name(&t.name);
+            cv.link(y, 0, name.width().saturating_sub(1), url.clone());
+            let start = NAME + 25 + GLYPH;
+            if last > start {
+                cv.link(y, start, last.min(cv.width() - 1), url);
+            }
         }
     }
     cv

@@ -104,22 +104,26 @@ pub fn orientation_color(orientation: Orientation) -> Color {
     }
 }
 
+/// A filled cell of `color` with text in the terminal's background color, readable in any theme.
+pub fn chip(color: Color) -> Style {
+    Style::new()
+        .fg(color)
+        .add_modifier(Modifier::BOLD | Modifier::REVERSED)
+}
+
 /// A contig as a chip: pink for chrX, blue for chrY, red for chrM, gray otherwise.
 pub fn contig_chip(contig: &str) -> (String, Style) {
     let bare = contig.strip_prefix("chr").unwrap_or(contig);
-    let (fg_color, bg_color) = match bare {
-        "X" => (Color::Black, PINK),
-        "Y" => (Color::White, Color::Blue),
-        "M" | "MT" => (Color::White, Color::Red),
-        _ => (Color::White, Color::DarkGray),
-    };
-    (
-        format!(" {contig} "),
-        Style::new()
-            .fg(fg_color)
-            .bg(bg_color)
+    let style = match bare {
+        "X" => chip(PINK),
+        "Y" => chip(Color::Blue),
+        "M" | "MT" => chip(Color::Red),
+        _ => Style::new()
+            .fg(Color::White)
+            .bg(Color::DarkGray)
             .add_modifier(Modifier::BOLD),
-    )
+    };
+    (format!(" {contig} "), style)
 }
 
 /// A contig name as plain colored text, so a locus copies as `chr7:55,191,700`.

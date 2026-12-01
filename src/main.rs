@@ -59,6 +59,9 @@ pub(crate) const CARGO_STYLING: Styles = Styles::styled()
 ///   inter  cyan, mates on different contigs
 ///   chrX   pink chip; chrY blue; chrM red; other contigs gray
 ///   MAPQ   ○ ◔ ◑ ◕ ● from 0 to 60, red, yellow or green
+///   NM     green at 0, yellow from 2% of aligned bases, red from 5%
+///   AS     ▰▰▰▱▱ the score over the read's bases; XS red when it ties AS
+///   ✓      green for a proper pair; ! red or yellow for integrity problems
 ///
 /// Unmapped templates are drawn as cards of bases, qualities and tags. Long
 /// chimeric reads gain a read axis that places each alignment along the read.

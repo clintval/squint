@@ -7,6 +7,9 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
+use crate::record::Kind;
+use crate::template::Template;
+
 pub const PORT: u16 = 60151;
 
 /// What a link loads into IGV, if anything.
@@ -16,10 +19,25 @@ pub struct Igv {
     pub file: Option<String>,
 }
 
+/// Bases shown either side of an alignment, and the widest gap merged into one locus.
+const PAD: u64 = 20;
+const MERGE: u64 = 1_000;
+
 impl Igv {
     /// A link to `contig:start-end`, 1-based and inclusive.
     pub fn url(&self, contig: &str, start: u64, end: u64) -> String {
-        let locus = encode(&format!("{contig}:{start}-{end}"));
+        self.url_many(&[(contig.to_string(), start, end)])
+    }
+
+    /// A link showing each locus side by side, as IGV does for several loci.
+    pub fn url_many(&self, loci: &[(String, u64, u64)]) -> String {
+        let locus = encode(
+            &loci
+                .iter()
+                .map(|(contig, start, end)| format!("{contig}:{start}-{end}"))
+                .collect::<Vec<_>>()
+                .join(" "),
+        );
         match &self.file {
             Some(file) => format!(
                 "http://localhost:{PORT}/load?file={}&locus={locus}&merge=true",
@@ -28,6 +46,35 @@ impl Igv {
             None => format!("http://localhost:{PORT}/goto?locus={locus}"),
         }
     }
+}
+
+/// Every place a template aligns, padded, with nearby alignments merged: its
+/// primary and supplementary records, and mates known only from mate fields.
+pub fn loci(t: &Template) -> Vec<(String, u64, u64)> {
+    let mut spans: Vec<(String, u64, u64)> = t
+        .records
+        .iter()
+        .filter(|r| r.is_mapped() && r.kind() != Kind::Secondary)
+        .filter_map(|r| Some((r.contig.clone()?, r.pos, r.end())))
+        .chain(
+            t.phantoms
+                .iter()
+                .map(|p| (p.contig.clone(), p.pos, p.end())),
+        )
+        .collect();
+    spans.sort();
+    let mut out: Vec<(String, u64, u64)> = Vec::new();
+    for (contig, start, end) in spans {
+        match out.last_mut() {
+            Some(last) if last.0 == contig && start <= last.2 + MERGE => last.2 = last.2.max(end),
+            _ => out.push((contig, start, end)),
+        }
+    }
+    for locus in &mut out {
+        locus.1 = locus.1.saturating_sub(PAD).max(1);
+        locus.2 += PAD;
+    }
+    out
 }
 
 fn encode(text: &str) -> String {

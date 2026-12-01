@@ -115,7 +115,10 @@ impl Canvas {
                     current = style;
                 }
                 line.push_str(symbol);
-                if symbol != " " || style.bg.is_some_and(|bg| bg != Color::Reset) {
+                if symbol != " "
+                    || style.bg.is_some_and(|bg| bg != Color::Reset)
+                    || style.add_modifier.contains(Modifier::REVERSED)
+                {
                     plain_len = line.len();
                 }
                 if let Some((_, _, x1, _)) = link
@@ -148,6 +151,9 @@ fn sgr(style: Style) -> String {
     }
     if modifier.contains(Modifier::ITALIC) {
         codes.push("3".into());
+    }
+    if modifier.contains(Modifier::REVERSED) {
+        codes.push("7".into());
     }
     if let Some(fg) = style.fg {
         codes.extend(color_code(fg, false));

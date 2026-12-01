@@ -36,6 +36,9 @@ COLORS
   inter  cyan, mates on different contigs
   chrX   pink chip; chrY blue; chrM red; other contigs gray
   MAPQ   ○ ◔ ◑ ◕ ● from 0 to 60, red, yellow or green
+  NM     green at 0, yellow from 2% of aligned bases, red from 5%
+  AS     ▰▰▰▱▱ the score over the read's bases; XS red when it ties AS
+  ✓      green for a proper pair; ! red or yellow for integrity problems
 
 Unmapped templates are drawn as cards of bases, qualities and tags. Long
 chimeric reads gain a read axis that places each alignment along the read.
@@ -156,8 +159,8 @@ Sort a region by name so mates arrive together, then draw one template.
 │ R2         ━━━━━━━━━━━━━━━━━━A━━━━━━━━━━━━G━━━━━━━━━━━━▶                              ● 70       │
 │            ▇▇▇███████▇███████▂▆▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇                                         │
 ├─ records ────────────────────────────────────────────────────────────────────────────────────────┤
-│ R1       ◀ chr7:55,174,902     ●70  148M             NM 1     AS 30     83   ✓ proper            │
-│ R2       ▶ chr7:55,174,814     ●70  148M             NM 2     AS 42     163  ✓ proper·mate rev   │
+│ R1       ◀ chr7:55,174,902     ●70  148M   NM 1 0.7%   AS 30            83   ✓ proper            │
+│ R2       ▶ chr7:55,174,814     ●70  148M   NM 2 1.4%   AS 42            163  ✓ proper·mate rev   │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -205,8 +208,8 @@ A HiFi read aligned to chr7 with its last 7 kb on chrX, both parts at MAPQ 60.
 ├─ junctions ──────────────────────────────────────────────────────────────────────────────────────┤
 │ read 12,004  chr7:54,966,633 → chrX:64,412,439  no gap  inter-chromosomal                        │
 ├─ records ────────────────────────────────────────────────────────────────────────────────────────┤
-│ read     ▶ chr7:54,954,629     ●60  12kM 1I 2D 7kS (10 ops)  NM 4      0                         │
-│ read sup ◀ chrX:64,405,403     ●60  7kM 2I 1D 12kS (8 ops)  NM 4       2064                      │
+│ read     ▶ chr7:54,954,629     ●60  12kM 1I 2D 7kS (10 ops)   NM 4 0.0%     0                    │
+│ read sup ◀ chrX:64,405,403     ●60  7kM 2I 1D 12kS (8 ops)    NM 4 0.1%     2064                 │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -229,7 +232,7 @@ A 30 kb HiFi read across the EGFR promoter, with its 5mC calls and phasing tags.
 │   diff     ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁              │
 │   5mC       ▅▅▆▆▅▇▅▆▇▅▆█▆ ▆▆▁▁▆▄▂▆▅ ▆▆▅▅▆▅▇▅▇▆▅▆▅▅▂▆▇▃▆▇ ▂▆▂█▄▇ ▆▄▇▄▇▆▇▄▆▄▅▃▃▂▃▃▅▅█              │
 ├─ records ────────────────────────────────────────────────────────────────────────────────────────┤
-│ read     ▶ chr7:54,990,460     ●60  30kM 23I 34D (132 ops)  NM 69      0                         │
+│ read     ▶ chr7:54,990,460     ●60  30kM 23I 34D (132 ops)   NM 69 0.2%    0                     │
 ├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
 │                                   read                                                           │
 │ np full passes                    5                                                    consensus │
