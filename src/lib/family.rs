@@ -367,10 +367,15 @@ pub fn line(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
     );
     let panels = parts.panels(NAME + 16, GLYPH);
     let depth = parts.depth(&panels);
-    let marks: BTreeMap<usize, &Alt> = parts
+    // Where two marks share a column, the stronger verdict is drawn.
+    let mut marked: Vec<&Alt> = parts
         .alts
         .iter()
         .filter(|a| a.verdict.is_marked())
+        .collect();
+    marked.sort_by_key(|a| std::cmp::Reverse(a.verdict.rank()));
+    let marks: BTreeMap<usize, &Alt> = marked
+        .into_iter()
         .filter_map(|a| column(a, &panels).map(|c| (c, a)))
         .collect();
     let columns: BTreeSet<usize> = depth.iter().flat_map(|d| d.keys().copied()).collect();
