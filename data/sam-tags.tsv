@@ -46,8 +46,8 @@ OP	i		original position, deprec.	Original 1-based position before realignment; d
 OQ	Z		original base qualities	Original base qualities, usually before recalibration, with the same encoding as QUAL.	qual		high	https://samtools.github.io/hts-specs/SAMtags.pdf	original
 OX	Z		UMI bases, raw	Raw uncorrected unique molecular identifier bases, with multiple UMIs joined by hyphens.	seq-joined	BZ	high	https://samtools.github.io/hts-specs/SAMtags.pdf	identity
 PG	Z		program	Program that produced the record, matching an @PG header ID.	text		high	https://samtools.github.io/hts-specs/SAMtags.pdf	identity
-PQ	i		template Phred likelihood	Phred likelihood of the template, conditional on all segment mappings being correct.	score		high	https://samtools.github.io/hts-specs/SAMtags.pdf	platform
-PT	Z		padded read annotations	Annotations for parts of the padded read sequence, as pipe-separated start, end, strand and type records.	other		high	https://samtools.github.io/hts-specs/SAMtags.pdf	platform
+PQ	i		template Phred likelihood	Phred likelihood of the template, conditional on all segment mappings being correct.	score		high	https://samtools.github.io/hts-specs/SAMtags.pdf	alignment
+PT	Z		padded read annotations	Annotations for parts of the padded read sequence, as pipe-separated start, end, strand and type records.	other		high	https://samtools.github.io/hts-specs/SAMtags.pdf	annotation
 PU	Z		platform unit	Platform unit in which the read was sequenced.	text		high	https://samtools.github.io/hts-specs/SAMtags.pdf	identity
 Q2	Z		mate base qualities	Phred quality of the mate or next segment sequence in R2.	qual	R2	high	https://samtools.github.io/hts-specs/SAMtags.pdf	original
 QT	Z		sample barcode quality	Phred quality of the sample barcode bases in BC, with multiple strings joined by spaces.	qual-joined	BC	high	https://samtools.github.io/hts-specs/SAMtags.pdf	identity
@@ -60,7 +60,7 @@ S2	H		mate suboptimal, reserved	Former suboptimal bases of the mate, reserved fo
 SA	Z		chimeric alignments	Other canonical alignments in a chimeric alignment, as a semicolon-delimited list of rname, pos, strand, CIGAR, MAPQ and NM.	sa		high	https://samtools.github.io/hts-specs/SAMtags.pdf	alignment
 SM	i		template-independent MAPQ	Mapping quality if the read were mapped as a single read rather than as part of a template.	score		high	https://samtools.github.io/hts-specs/SAMtags.pdf	alignment
 SQ	H		suboptimal bases, reserved	Former suboptimal bases, deprecated in favor of E2 and U2 and reserved.	other		high	https://samtools.github.io/hts-specs/SAMtags.pdf	original
-TC	i		segments in template	Number of segments in the template.	count		high	https://samtools.github.io/hts-specs/SAMtags.pdf	platform
+TC	i		segments in template	Number of segments in the template.	count		high	https://samtools.github.io/hts-specs/SAMtags.pdf	alignment
 TS	A		transcript strand	Strand of the transcript to which the read has been mapped, as plus or minus.	text		high	https://samtools.github.io/hts-specs/SAMtags.pdf	alignment
 U2	Z		2nd call error probability	Phred probability of the second call being wrong given the best call is wrong, same length as QUAL.	qual	E2	high	https://samtools.github.io/hts-specs/SAMtags.pdf	original
 UQ	i		segment Phred likelihood	Phred likelihood of the segment, conditional on the mapping being correct.	score		high	https://samtools.github.io/hts-specs/SAMtags.pdf	alignment

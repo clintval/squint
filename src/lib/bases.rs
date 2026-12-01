@@ -197,14 +197,7 @@ fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: Optio
 
 /// The bases section of a template: every primary and supplementary alignment, base by base.
 /// The bases section of a template, marking the `at` position when it is given.
-/// Each block's axis spans the overview's, `plot_width` columns from its left edge.
-pub fn section(
-    cv: &mut Canvas,
-    t: &Template,
-    color: Color,
-    at: Option<&(String, u64)>,
-    plot_width: usize,
-) {
+pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: Option<&(String, u64)>) {
     let records: Vec<&Record> = t
         .records
         .iter()
@@ -214,8 +207,8 @@ pub fn section(
         return;
     }
     let lanes: Vec<Lane> = records.iter().map(|r| lane(r)).collect();
-    // The overview's axis, less room for a continuation mark at each end.
-    let cols = plot_width.saturating_sub(4).max(10) as u64;
+    // The full width, less room for a continuation mark at each end.
+    let cols = cv.width().saturating_sub(X1 + 4).max(10) as u64;
     divider(cv, "bases");
     for (contig, lo, hi) in stretches(&records) {
         let mut start = lo;
@@ -316,6 +309,13 @@ fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color, at: Optio
 pub fn at_rows(cv: &mut Canvas, t: &Template, at: &(String, u64), color: Color) {
     let (contig, pos) = at;
     divider(cv, &format!("at {contig}:{}", thousands(*pos)));
+    let y = cv.height() - 1;
+    cv.put(
+        y,
+        3,
+        &format!("at {contig}:{}", thousands(*pos)),
+        bold().fg(Color::Yellow),
+    );
     let mut any = false;
     for r in t
         .records
