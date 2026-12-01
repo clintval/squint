@@ -156,34 +156,33 @@ fn stretches(records: &[&Record]) -> Vec<(String, u64, u64)> {
     out
 }
 
-/// Labels at tenth bases, the first in full and the rest as offsets from it,
-/// with a faint tick where a label does not fit.
+/// An axis under labels: a tick at every tenth base, labeled where the labels fit,
+/// the first in full and the rest as offsets from it.
 fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool) {
-    let row = cv.row();
+    let (labels, axis) = (cv.row(), cv.row());
     if first {
-        cv.put(row, 2, contig, bold());
+        cv.put(labels, 2, contig, bold());
     }
+    let span = usize::try_from(hi - lo).unwrap_or(0) + 1;
+    cv.put(axis, X0, &"─".repeat(span), faint());
     let mut anchor: Option<u64> = None;
     let mut free = X0;
-    for pos in lo..=hi {
-        if pos % 10 != 0 {
-            continue;
-        }
+    for pos in (lo..=hi).filter(|p| p % 10 == 0) {
         let x = X0 + usize::try_from(pos - lo).unwrap_or(0);
+        cv.put(axis, x, "┴", faint());
         let text = match anchor {
             None => thousands(pos),
             Some(a) => format!("+{}", pos - a),
         };
-        if x >= free && x + text.len() <= cv.width().saturating_sub(2) {
+        let start = x.saturating_sub(text.len() / 2).max(X0);
+        if start >= free && start + text.len() <= cv.width().saturating_sub(2) {
             let style = if anchor.is_none() {
                 bold().fg(Color::DarkGray)
             } else {
                 faint()
             };
-            free = cv.put(row, x, &text, style) + 1;
+            free = cv.put(labels, start, &text, style) + 2;
             anchor.get_or_insert(pos);
-        } else if x >= free {
-            cv.put(row, x, "┊", dim(faint()));
         }
     }
 }
