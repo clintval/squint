@@ -435,6 +435,10 @@ fn lanes(
     for r in t.records.iter().filter(|r| !r.is_mapped()) {
         lanes.entry(LaneKey::Read(r.mate())).or_default();
     }
+    // One read too divergent to letter gives every read a diff strip, so they compare.
+    let any_dense = placed
+        .iter()
+        .any(|p| p.panel(panels).is_some_and(|panel| p.is_dense(panel)));
     for (key, members) in &lanes {
         if !matches!(key, LaneKey::Secondary(_)) {
             junctions(cv, members, panels, color);
@@ -459,7 +463,7 @@ fn lanes(
             .filter_map(|p| p.panel(panels).map(|panel| (*p, panel)))
             .collect();
         let has_quals = in_panel.iter().any(|(p, _)| !p.record.qual.is_empty());
-        let dense = in_panel.iter().any(|(p, panel)| p.is_dense(panel));
+        let dense = any_dense && !in_panel.is_empty();
         let mut mod_labels: Vec<String> = Vec::new();
         for (p, _) in &in_panel {
             if let Ok(tracks) = &p.mods {
@@ -502,7 +506,7 @@ fn lanes(
                     cv.put(row, c, spark(q, top), qual_style(q, median));
                 }
             }
-            if let (Some(row), true) = (diff_row, p.is_dense(panel)) {
+            if let Some(row) = diff_row {
                 for (c, rate) in p.divergence(panel) {
                     let style = if rate >= 0.12 {
                         fg(Color::Red)
