@@ -185,15 +185,29 @@ pub fn line(t: &Template, opts: &Options) -> Canvas {
             cv.put(y, p.x1 + 3, "╱╱", faint());
         }
     }
+    // A pie per alignment in mate order; a mate known only from mate fields gets a
+    // dimmed pie from MQ, or a dot without it.
+    let mut pies: Vec<(Mate, Kind, Option<u8>, bool)> = shown
+        .iter()
+        .map(|r| {
+            (
+                r.mate(),
+                r.kind(),
+                Some(r.mapq),
+                r.kind() == Kind::Supplementary,
+            )
+        })
+        .chain(
+            t.phantoms
+                .iter()
+                .map(|p| (p.mate, Kind::Primary, p.mapq, true)),
+        )
+        .collect();
+    pies.sort_by_key(|(mate, kind, _, _)| (*mate, *kind));
     let mut x = NAME + 18 + GLYPH;
-    for r in &shown {
-        let style = mapq_style(r.mapq);
-        let style = if r.kind() == Kind::Supplementary {
-            dim(style)
-        } else {
-            style
-        };
-        x = cv.put(y, x, mapq_pie(r.mapq), style);
+    for (_, _, mapq, faded) in pies {
+        let (glyph, style) = mapq.map_or(("·", faint()), |q| (mapq_pie(q), mapq_style(q)));
+        x = cv.put(y, x, glyph, if faded { dim(style) } else { style });
     }
     let problems = crate::checks::check(t, &opts.lengths);
     if !problems.is_empty() {

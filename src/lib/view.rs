@@ -554,6 +554,17 @@ fn lanes(
         for (p, _) in &in_panel {
             x = cv.put(y, x, mapq_pie(p.record.mapq), mapq_style(p.record.mapq));
         }
+        if in_panel.is_empty()
+            && let LaneKey::Read(m) = key
+            && let Some(q) = t
+                .phantoms
+                .iter()
+                .find(|ph| ph.mate == *m)
+                .and_then(|ph| ph.mapq)
+        {
+            let x = cv.put(y, x, mapq_pie(q), dim(mapq_style(q)));
+            cv.put(y, x + 1, &q.to_string(), dim(faint()));
+        }
         if (1..=2).contains(&in_panel.len()) {
             let values: Vec<String> = in_panel
                 .iter()

@@ -53,6 +53,8 @@ pub struct Phantom {
     pub pos: u64,
     pub span: u64,
     pub reverse: bool,
+    /// The mate's MAPQ, from the MQ tag of the record that is present.
+    pub mapq: Option<u8>,
 }
 
 impl Phantom {
@@ -240,6 +242,7 @@ fn phantoms(records: &[Record]) -> Vec<Phantom> {
             pos: source.mate_pos,
             span: span.max(1),
             reverse: source.has(flags::MATE_REVERSE),
+            mapq: source.int_field("MQ").and_then(|mq| u8::try_from(mq).ok()),
         });
     }
     out
@@ -342,7 +345,8 @@ mod tests {
                 contig: "chrM".into(),
                 pos: 3301,
                 span: 151,
-                reverse: true
+                reverse: true,
+                mapq: None,
             }]
         );
         assert_eq!(t.orientation(), Orientation::Fr);
