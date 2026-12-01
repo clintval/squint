@@ -28,12 +28,11 @@ use crate::view::{
 const TAG: &str = "MI";
 /// Templates read ahead to see whether reads of one molecule sit together.
 const LOOKAHEAD: usize = 200;
-/// Reads drawn per strand before the rest are counted instead.
-const MAX_READS: usize = 12;
+/// Reads drawn per strand before the rest are counted instead; the depth, consensus
+/// and verdicts still count every read.
+const MAX_READS: usize = 6;
 /// Mismatches listed before the rest are counted instead.
 const MAX_ALTS: usize = 12;
-/// Templates listed among the records before the rest are counted instead.
-const MAX_TEMPLATES: usize = 8;
 
 /// One drawing: a family of templates that share the tag, or a template without it.
 pub enum Item {
@@ -320,6 +319,21 @@ impl<'a> Parts<'a> {
     }
 }
 
+/// A row marking where a list stops: "⋯ and 54 more reads".
+fn more(cv: &mut Canvas, n: usize, what: &str) {
+    if n == 0 {
+        return;
+    }
+    let y = cv.row();
+    cv.put(y, 3, "⋯", faint());
+    let plural = match (n, what) {
+        (1, _) => what.to_string(),
+        (_, "mismatch") => "mismatches".to_string(),
+        _ => format!("{what}s"),
+    };
+    cv.put(y, 5, &format!("and {n} more {plural}"), faint());
+}
+
 /// One mismatch: where it is, its change, its reads per strand and its verdict.
 fn alt_row(cv: &mut Canvas, parts: &Parts, alt: &Alt, locus: bool) {
     let y = cv.row();
@@ -357,14 +371,24 @@ fn at_section(cv: &mut Canvas, parts: &Parts, at: &(String, u64)) {
         .zip(&parts.numbers)
         .zip(&parts.slots)
         .flat_map(|((reads, numbers), slot)| {
-            reads.iter().zip(numbers).map(move |(p, n)| AtRow {
-                record: p.record,
-                label: format!("{n:>2} {}", p.record.mate().label()),
-                color: strand_color(*slot),
-            })
+            reads
+                .iter()
+                .zip(numbers)
+                .take(MAX_READS)
+                .map(move |(p, n)| AtRow {
+                    record: p.record,
+                    label: format!("{n:>2} {}", p.record.mate().label()),
+                    color: strand_color(*slot),
+                })
         })
         .collect();
     at_section_rows(cv, &rows, at);
+    let hidden: usize = parts
+        .placed
+        .iter()
+        .map(|reads| reads.len().saturating_sub(MAX_READS))
+        .sum();
+    more(cv, hidden, "read");
     for alt in parts
         .alts
         .iter()
@@ -591,15 +615,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
                 }
             }
         }
-        if reads.len() > MAX_READS {
-            let y = cv.row();
-            cv.put(
-                y,
-                4,
-                &format!("+{} more reads", reads.len() - MAX_READS),
-                faint(),
-            );
-        }
+        more(&mut cv, reads.len().saturating_sub(MAX_READS), "read");
     }
 
     // Each mismatch the family backs is marked on the axis and down through the reads.
@@ -629,21 +645,23 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         for alt in listed.into_iter().take(MAX_ALTS) {
             alt_row(&mut cv, &parts, alt, true);
         }
-        if parts.alts.len() > MAX_ALTS {
-            let y = cv.row();
-            cv.put(
-                y,
-                2,
-                &format!("+{} more", parts.alts.len() - MAX_ALTS),
-                faint(),
-            );
-        }
+        more(
+            &mut cv,
+            parts.alts.len().saturating_sub(MAX_ALTS),
+            "mismatch",
+        );
     }
 
     divider(&mut cv, "records");
-    let shown = members.len().min(MAX_TEMPLATES);
+    // The records of the templates whose reads are drawn above.
+    let drawn: BTreeSet<usize> = parts
+        .numbers
+        .iter()
+        .flat_map(|ns| ns.iter().take(MAX_READS).copied())
+        .collect();
+    let shown = |n: usize| drawn.is_empty() || drawn.contains(&(n + 1));
     let mut rows: Vec<Row> = Vec::new();
-    for (n, (strand, t)) in members.iter().take(shown).enumerate() {
+    for (n, (strand, t)) in members.iter().enumerate().filter(|(n, _)| shown(*n)) {
         let i = parts.strands.iter().position(|s| s == strand).unwrap_or(0);
         let color = strand_color(parts.slots[i]);
         for (k, r) in t.records.iter().enumerate() {
@@ -664,15 +682,8 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         }
     }
     record_rows(&mut cv, &rows, opts);
-    if members.len() > shown {
-        let y = cv.row();
-        cv.put(
-            y,
-            2,
-            &format!("+{} more templates", members.len() - shown),
-            faint(),
-        );
-    }
+    let listed = (0..members.len()).filter(|n| shown(*n)).count();
+    more(&mut cv, members.len() - listed, "template");
 
     let records: Vec<&Record> = rows.iter().map(|row| row.record).collect();
     let tags = opts.shown_tags(&records);
@@ -680,8 +691,8 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         divider(&mut cv, "tags");
         let labels: Vec<String> = members
             .iter()
-            .take(shown)
             .enumerate()
+            .filter(|(n, _)| shown(*n))
             .flat_map(|(n, (_, t))| {
                 t.records
                     .iter()
