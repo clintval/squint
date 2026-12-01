@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use ratatui_core::style::{Color, Style};
 use unicode_width::UnicodeWidthStr;
 
+use crate::bases::ARROW;
 use crate::canvas::Canvas;
 use crate::checks::{self, Severity};
 use crate::dictionary::{Dictionary, Group, Render};
@@ -21,6 +22,8 @@ use crate::values::{self, Spans};
 
 pub(crate) const GUTTER: usize = 9;
 pub(crate) const RIGHT: usize = 9;
+/// Where a record row's locus starts, one column past its strand arrow.
+const CONTIG: usize = ARROW + 3;
 
 /// Which tags to show.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -972,8 +975,8 @@ fn record_row(
     );
     let arrow_color = if secondary { Color::DarkGray } else { color };
     if !r.is_mapped() {
-        cv.put(y, 11, "·", faint());
-        cv.put(y, 13, "unmapped", faint());
+        cv.put(y, ARROW + 1, "·", faint());
+        cv.put(y, CONTIG, "unmapped", faint());
         spans(cv, y, 73, &flag_spans(r));
         return Fit {
             cigar_end: 0,
@@ -983,17 +986,17 @@ fn record_row(
     }
     cv.put(
         y,
-        10,
+        ARROW,
         crate::glyphs::strand(r.is_reverse()),
         fg(arrow_color),
     );
     let contig = r.contig.as_deref().unwrap_or("*");
-    let x = cv.put(y, 13, contig, contig_style(contig));
+    let x = cv.put(y, CONTIG, contig, contig_style(contig));
     let x = cv.put(y, x, &format!(":{}", thousands(r.pos)), plain());
     if let Some(igv) = igv {
         cv.link(
             y,
-            13,
+            CONTIG,
             x - 1,
             igv.url(contig, r.pos.saturating_sub(20).max(1), r.end() + 20),
         );
@@ -1016,7 +1019,7 @@ fn record_row(
     let words = flag_spans(r);
     let needed: usize = words.iter().map(|(t, _)| t.width()).sum();
     let wrapped = x + needed > width.saturating_sub(2);
-    let (y, x) = if wrapped { (cv.row(), 13) } else { (y, x) };
+    let (y, x) = if wrapped { (cv.row(), CONTIG) } else { (y, x) };
     spans(cv, y, x, &words);
     Fit {
         cigar_end,

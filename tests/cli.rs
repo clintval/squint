@@ -443,7 +443,7 @@ fn regions_fetch_each_template_whole_from_the_index() {
 #[test]
 fn regions_find_a_placed_unmapped_mate() {
     let out = draw(&["-w", "100", &indexed("reads.bam"), "chrA:250-255"]);
-    assert!(out.contains("R2       · unmapped"), "{out}");
+    assert!(out.contains("R2      · unmapped"), "{out}");
 }
 
 #[test]
@@ -453,7 +453,7 @@ fn crams_are_read_whole_and_by_region_with_a_reference() {
     // Sorted by position, a whole-file stream meets each mate on its own.
     assert_eq!(whole.lines().count(), 7, "{whole}");
     let region = draw(&["-r", &fasta, &cram, "chrA:200-210"]);
-    assert!(region.contains("R1 sup  ─▶ chrB:300"), "{region}");
+    assert!(region.contains("R1 sup ─▶ chrB:300"), "{region}");
 }
 
 #[test]

@@ -18,11 +18,14 @@ use crate::record::{Kind, Op, Record};
 use crate::template::Template;
 use crate::view::record_label;
 
-/// Where a wrapped read's continuation mark goes, left of its bases, and where
-/// the overview's axis starts.
+/// Where the overview's axis starts.
 const X0: usize = 11;
+/// Where each record's strand arrow goes, in line with the records section.
+pub const ARROW: usize = 9;
+/// Where a wrapped read's continuation mark goes, a column clear of its strand arrow.
+const MORE: usize = X0 + 1;
 /// Where bases start, leaving room for the continuation mark.
-const X1: usize = X0 + 2;
+const X1: usize = MORE + 2;
 /// Alignments closer than this on one contig wrap together.
 const JOIN: u64 = 300;
 /// Reference bases shown either side of the alignments.
@@ -169,7 +172,7 @@ fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: &[u64
     }
     // The axis runs under the continuation marks too, so they sit inside the chart.
     let span = usize::try_from(hi - lo).unwrap_or(0) + 1;
-    cv.put(axis, X0, &"─".repeat(span + 4), faint());
+    cv.put(axis, X0, &"─".repeat(X1 - X0 + span + 2), faint());
     let mut anchor: Option<u64> = None;
     let mut free = X1;
     for pos in (lo..=hi).filter(|p| p % 10 == 0) {
@@ -299,10 +302,10 @@ fn draw(cv: &mut Canvas, l: &Lane, start: u64, end: u64, color: Color, at: &[u64
             }
         }
     }
-    cv.put(y, X0 - 2, strand(l.record.is_reverse()), fg(color));
+    cv.put(y, ARROW, strand(l.record.is_reverse()), fg(color));
     // A read that runs on from the previous block or into the next is marked where it wraps.
     if l.cells.range(..start).next_back().is_some() {
-        cv.put(y, X0, "⋯", faint());
+        cv.put(y, MORE, "⋯", faint());
     }
     if l.cells.range(end + 1..).next().is_some() {
         cv.put(y, col(end) + 2, "⋯", faint());
@@ -353,7 +356,7 @@ pub fn at_section(cv: &mut Canvas, rows: &[AtRow], at: &(String, u64)) {
         any = true;
         let y = cv.row();
         cv.put(y, 2, &row.label, bold());
-        cv.put(y, X0 - 2, strand(r.is_reverse()), fg(color));
+        cv.put(y, ARROW, strand(r.is_reverse()), fg(color));
         let x = match cell {
             Cell::Base {
                 base,
