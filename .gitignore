@@ -1,0 +1,18 @@
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# rust / cargo
+/target/
+
+# design mockups stay local
+/design/
+
+# macOS
+.DS_Store
+
+# claude code
+.claude/*
+
+# editor settings
+/.vscode/

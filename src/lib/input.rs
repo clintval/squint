@@ -1,0 +1,229 @@
+//! Open SAM, BAM or CRAM from a path or standard input and stream its records.
+//!
+//! The format is sniffed from the first bytes, so a pipe needs no flag. Every
+//! format becomes SAM text before parsing, which keeps headerless SAM working.
+
+use std::fs::File;
+use std::io::{self, BufRead, BufReader, Read};
+use std::path::Path;
+use std::sync::mpsc::{Receiver, sync_channel};
+use std::thread;
+
+use anyhow::{Context, Result, bail};
+use noodles::sam::alignment::io::Write as _;
+use noodles::{bam, cram, fasta, sam};
+
+use crate::record::Record;
+
+const BGZF_MAGIC: [u8; 2] = [0x1f, 0x8b];
+const CRAM_MAGIC: &[u8; 4] = b"CRAM";
+
+/// The input's header and a stream of its records.
+pub struct Input {
+    pub header: Header,
+    records: Box<dyn Iterator<Item = Result<Record>>>,
+}
+
+impl Iterator for Input {
+    type Item = Result<Record>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.records.next()
+    }
+}
+
+/// What squint reads from a SAM header.
+#[derive(Clone, Debug, Default)]
+pub struct Header {
+    /// Program names from `@PG` ID and PN values, lowercase and without `.1`-style suffixes.
+    pub programs: Vec<String>,
+}
+
+impl Header {
+    pub fn from_lines<'a>(lines: impl IntoIterator<Item = &'a str>) -> Self {
+        let mut programs = Vec::new();
+        for line in lines {
+            if !line.starts_with("@PG") {
+                continue;
+            }
+            for field in line.split('\t').skip(1) {
+                let Some((key, value)) = field.split_once(':') else {
+                    continue;
+                };
+                if key == "ID" || key == "PN" {
+                    let name = value.to_ascii_lowercase();
+                    let base = name
+                        .rsplit_once(['.', '-'])
+                        .filter(|(_, suffix)| suffix.chars().all(|c| c.is_ascii_digit()))
+                        .map_or(name.clone(), |(base, _)| base.to_string());
+                    let stem = name
+                        .split(['-', '.'])
+                        .next()
+                        .unwrap_or_default()
+                        .to_string();
+                    for candidate in [name, base, stem] {
+                        if !programs.contains(&candidate) {
+                            programs.push(candidate);
+                        }
+                    }
+                }
+            }
+        }
+        Self { programs }
+    }
+}
+
+/// Open `path`, or standard input when it is `-`.
+pub fn open(path: &Path, reference: Option<&Path>) -> Result<Input> {
+    let source: Box<dyn Read + Send> = if path == Path::new("-") {
+        Box::new(io::stdin())
+    } else {
+        Box::new(File::open(path).with_context(|| format!("could not open {}", path.display()))?)
+    };
+    let mut reader = BufReader::with_capacity(1 << 16, source);
+    let head = reader
+        .fill_buf()
+        .context("could not read the input")?
+        .to_vec();
+    if head.starts_with(CRAM_MAGIC) {
+        open_cram(reader, reference)
+    } else if head.starts_with(&BGZF_MAGIC) {
+        open_bam(reader)
+    } else {
+        open_sam(reader)
+    }
+}
+
+fn open_sam(reader: BufReader<Box<dyn Read + Send>>) -> Result<Input> {
+    let mut lines = reader.lines();
+    let mut header_lines = Vec::new();
+    let mut first = None;
+    for line in lines.by_ref() {
+        let line = line.context("could not read a SAM line")?;
+        if line.starts_with('@') {
+            header_lines.push(line);
+        } else if !line.trim().is_empty() {
+            first = Some(line);
+            break;
+        }
+    }
+    let header = Header::from_lines(header_lines.iter().map(String::as_str));
+    let rest = lines.filter_map(|line| match line {
+        Ok(line) if line.trim().is_empty() || line.starts_with('@') => None,
+        Ok(line) => Some(Record::parse(&line)),
+        Err(e) => Some(Err(e).context("could not read a SAM line")),
+    });
+    let records = first
+        .map(|line| Record::parse(&line))
+        .into_iter()
+        .chain(rest);
+    Ok(Input {
+        header,
+        records: Box::new(records),
+    })
+}
+
+fn open_bam(reader: BufReader<Box<dyn Read + Send>>) -> Result<Input> {
+    let mut reader = bam::io::Reader::new(reader);
+    let header = reader
+        .read_header()
+        .context("could not read the BAM header")?;
+    let parsed = Header::from_lines(header_text(&header)?.lines());
+    let mut writer = sam::io::Writer::new(Vec::new());
+    let mut record = bam::Record::default();
+    let records = std::iter::from_fn(move || match reader.read_record(&mut record) {
+        Ok(0) => None,
+        Ok(_) => {
+            writer.get_mut().clear();
+            Some(
+                writer
+                    .write_alignment_record(&header, &record)
+                    .context("could not convert a BAM record to SAM")
+                    .and_then(|()| Record::parse(&String::from_utf8_lossy(writer.get_ref()))),
+            )
+        }
+        Err(e) => Some(Err(e).context("could not read a BAM record")),
+    });
+    Ok(Input {
+        header: parsed,
+        records: Box::new(records),
+    })
+}
+
+fn open_cram(reader: BufReader<Box<dyn Read + Send>>, reference: Option<&Path>) -> Result<Input> {
+    let repository = match reference {
+        Some(path) => {
+            let fasta = fasta::io::indexed_reader::Builder::default()
+                .build_from_path(path)
+                .with_context(|| format!("could not open the indexed FASTA {}", path.display()))?;
+            fasta::Repository::new(fasta::repository::adapters::IndexedReader::new(fasta))
+        }
+        None => fasta::Repository::default(),
+    };
+    let mut reader = cram::io::reader::Builder::default()
+        .set_reference_sequence_repository(repository)
+        .build_from_reader(reader);
+    let header = reader
+        .read_header()
+        .context("could not read the CRAM header")?;
+    let parsed = Header::from_lines(header_text(&header)?.lines());
+    let (sender, receiver) = sync_channel::<Result<String>>(256);
+    thread::spawn(move || {
+        let mut writer = sam::io::Writer::new(Vec::new());
+        for record in reader.records(&header) {
+            let line = record
+                .context("could not read a CRAM record; pass --reference when it needs one")
+                .and_then(|record| {
+                    writer.get_mut().clear();
+                    writer
+                        .write_alignment_record(&header, &record)
+                        .context("could not convert a CRAM record to SAM")?;
+                    Ok(String::from_utf8_lossy(writer.get_ref()).into_owned())
+                });
+            let failed = line.is_err();
+            if sender.send(line).is_err() || failed {
+                break;
+            }
+        }
+    });
+    Ok(Input {
+        header: parsed,
+        records: Box::new(receive(receiver)),
+    })
+}
+
+fn receive(receiver: Receiver<Result<String>>) -> impl Iterator<Item = Result<Record>> {
+    receiver
+        .into_iter()
+        .map(|line| line.and_then(|line| Record::parse(&line)))
+}
+
+fn header_text(header: &sam::Header) -> Result<String> {
+    let mut writer = sam::io::Writer::new(Vec::new());
+    writer
+        .write_header(header)
+        .context("could not read the header")?;
+    match String::from_utf8(writer.into_inner()) {
+        Ok(text) => Ok(text),
+        Err(_) => bail!("the header is not UTF-8 text"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn program_names_come_from_id_and_pn() {
+        let header = Header::from_lines([
+            "@HD\tVN:1.6",
+            "@PG\tID:bwa\tPN:bwa\tVN:0.7.17",
+            "@PG\tID:basecaller\tPN:dorado",
+            "@PG\tID:STAR.1\tPN:STAR",
+        ]);
+        assert_eq!(
+            header.programs,
+            vec!["bwa", "basecaller", "dorado", "star.1", "star"]
+        );
+    }
+}

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="138" viewBox="0 0 820 138" role="img"><title>HISEQ1:18:H8VC6ADXX:1:2204:16730:51951</title><style>
+    text { font-family: Helvetica, Arial, sans-serif; }
+    .head { fill: #57606a; font-size: 13px; font-weight: 700; }
+    .ink { fill: #57606a; font-size: 12px; }
+    .tick { fill: #8c8b86; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+    .axis { stroke: #8c8b86; stroke-width: 1; fill: none; }
+    .base { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; }
+    .fr { fill: #2a78d6; } .fr-text { fill: #2a78d6; } .fr-line { stroke: #2a78d6; fill: none; stroke-width: 1.5; }
+    .rf { fill: #bf8700; } .rf-text { fill: #bf8700; } .rf-line { stroke: #bf8700; fill: none; stroke-width: 1.5; }
+    .tandem { fill: #8250df; } .tandem-text { fill: #8250df; } .tandem-line { stroke: #8250df; fill: none; stroke-width: 1.5; }
+    .inter { fill: #1b7c83; } .inter-text { fill: #1b7c83; } .inter-line { stroke: #1b7c83; fill: none; stroke-width: 1.5; }
+    .single { fill: #57606a; } .single-text { fill: #57606a; } .single-line { stroke: #57606a; fill: none; stroke-width: 1.5; }
+    .sec { fill: #8c8b86; fill-opacity: 0.5; } .sec-line { stroke: #8c8b86; fill: none; stroke-width: 1.5; }
+    .clip { fill-opacity: 0.08; stroke-dasharray: 2 2; stroke-width: 1; }
+    .hardclip { fill: none; stroke: #8c8b86; stroke-width: 1; stroke-dasharray: 1 2; }
+    .skip { stroke-dasharray: 3 3; stroke-width: 1; }
+    .deletion { stroke: #cf222e; stroke-width: 1.5; fill: none; }
+    .del-text { fill: #cf222e; font-weight: 700; }
+    .ghost { fill: none; stroke-dasharray: 4 3; stroke-width: 1.2; }
+    .overlap { fill: #2a78d6; fill-opacity: 0.07; }
+    .ins { stroke: #8250df; stroke-width: 2; fill: none; }
+    .ins-text { fill: #8250df; font-size: 10px; font-weight: 700; }
+    .qual { fill: none; stroke: #8c8b86; stroke-width: 0.8; }
+    .diff { fill: #cf222e; }
+    .meth { fill: #cf222e; } .unmeth { fill: #0969da; }
+    .pie-ring { fill: none; stroke-width: 1.2; }
+    .mq-hi { fill: #1a7f37; } .mq-mid { fill: #bf8700; } .mq-lo { fill: #cf222e; }
+    .mq-hi-ring { stroke: #1a7f37; } .mq-mid-ring { stroke: #bf8700; } .mq-lo-ring { stroke: #cf222e; }
+    .mm-A { fill: #1a7f37; } .mm-C { fill: #0969da; } .mm-G { fill: #bc4c00; } .mm-T { fill: #cf222e; } .mm-N { fill: #8c8b86; }
+    .chip-x { fill: #ff87af; } .chip-y { fill: #0969da; } .chip-m { fill: #cf222e; } .chip-n { fill: #d0d7de; }
+    .chip-text { fill: #ffffff; font-size: 11px; font-weight: 700; }
+    .chip-n-text { fill: #57606a; font-size: 11px; font-weight: 700; }
+    .seq { fill: #2a78d6; } .bc { fill: #12875c; } .umi { fill: #8250df; }
+    @media (prefers-color-scheme: dark) {
+      .head, .ink { fill: #c9d1d9; }
+      .tick { fill: #8b949e; }
+      .axis { stroke: #8b949e; }
+      .fr { fill: #388bfd; } .fr-text { fill: #79c0ff; } .fr-line { stroke: #79c0ff; }
+      .rf { fill: #d29922; } .rf-text { fill: #e3b341; } .rf-line { stroke: #e3b341; }
+      .tandem { fill: #8957e5; } .tandem-text { fill: #d2a8ff; } .tandem-line { stroke: #d2a8ff; }
+      .inter { fill: #39c5cf; } .inter-text { fill: #56d4dd; } .inter-line { stroke: #56d4dd; }
+      .single { fill: #8b949e; } .single-text { fill: #c9d1d9; } .single-line { stroke: #c9d1d9; }
+      .overlap { fill: #388bfd; fill-opacity: 0.12; }
+      .ins { stroke: #d2a8ff; } .ins-text { fill: #d2a8ff; }
+      .deletion { stroke: #ff7b72; } .del-text { fill: #ff7b72; }
+      .qual { stroke: #8b949e; }
+      .diff, .meth { fill: #ff7b72; } .unmeth { fill: #79c0ff; }
+      .mq-hi { fill: #3fb950; } .mq-mid { fill: #d29922; } .mq-lo { fill: #ff7b72; }
+      .mq-hi-ring { stroke: #3fb950; } .mq-mid-ring { stroke: #d29922; } .mq-lo-ring { stroke: #ff7b72; }
+      .mm-A { fill: #3fb950; } .mm-C { fill: #79c0ff; } .mm-G { fill: #ffa657; } .mm-T { fill: #ff7b72; }
+      .chip-y { fill: #388bfd; } .chip-m { fill: #da3633; } .chip-n { fill: #30363d; } .chip-n-text { fill: #c9d1d9; }
+      .seq { fill: #79c0ff; } .bc { fill: #56d364; } .umi { fill: #d2a8ff; }
+    }
+</style><g transform="translate(0,0)"><rect class="overlap" x="353.0" y="67.0" width="144.1" height="60.0" rx="3"/><text class="head" x="16" y="18">HISEQ1:18:H8VC6ADXX:1:2204:16730:51951</text><text class="ink" x="804" y="18" text-anchor="end"><tspan class="fr-text" font-weight="700">FR</tspan>  ·  236 bp insert  ·  2 records</text><path class="axis" d="M120.0 40 H730.0"/><path class="axis" d="M228.1 40 V45"/><path class="axis" d="M348.1 40 V45"/><path class="axis" d="M468.2 40 V45"/><path class="axis" d="M588.3 40 V45"/><path class="axis" d="M708.4 40 V45"/><text class="tick" y="35" text-anchor="middle"><tspan x="228.1">55,174,850</tspan><tspan x="348.1">+50</tspan><tspan x="468.2">+100</tspan><tspan x="588.3">+150</tspan><tspan x="708.4">+200</tspan></text><rect class="chip-n" x="120.0" y="44" width="37" height="15" rx="7.5"/><text class="chip-n-text" x="138.5" y="55" text-anchor="middle">chr7</text><text class="head" x="80" y="81" text-anchor="end">R1</text><rect class="fr" x="353.0" y="70.0" width="355.4" height="12"/><path class="fr" d="M353.0 70.0 l-7 6 l7 6 z"/><rect class="mm-G" x="386.1" y="70.0" width="2.4" height="12"/><text class="base mm-G" x="387.8" y="67.0" text-anchor="middle">G</text><polyline class="qual" points="354.0,86.2 356.5,86.2 358.5,86.2 361.0,86.2 363.5,86.4 366.0,86.4 368.5,86.2 370.5,86.2 373.0,86.2 375.5,86.2 378.0,86.2 380.5,86.2 382.5,86.2 385.0,86.2 387.5,86.2 390.0,86.2 392.5,86.2 394.5,86.2 397.0,86.2 399.5,86.2 402.0,86.2 404.5,86.2 406.5,86.2 409.0,86.2 411.5,86.2 414.0,86.2 416.5,86.0 418.5,86.0 421.0,86.2 423.5,86.2 426.0,86.2 428.5,86.2 431.0,86.0 433.0,86.2 435.5,86.2 438.0,86.4 440.5,86.2 443.0,86.2 445.0,86.2 447.5,86.2 450.0,86.2 452.5,86.2 455.0,86.2 457.0,86.2 459.5,86.2 462.0,86.2 464.5,86.6 467.0,86.2 469.0,86.2 471.5,86.2 474.0,86.2 476.5,86.2 479.0,86.2 481.0,86.2 483.5,86.2 486.0,86.2 488.5,86.2 491.0,86.2 493.0,86.2 495.5,86.2 498.0,86.2 500.5,86.2 503.0,86.2 505.0,86.2 507.5,86.2 510.0,86.2 512.5,86.2 515.0,86.2 517.0,86.2 519.5,86.2 522.0,86.0 524.5,86.0 527.0,86.2 529.0,86.4 531.5,87.0 534.0,86.2 536.5,86.6 539.0,86.2 541.0,86.2 543.5,86.2 546.0,86.4 548.5,86.2 551.0,85.8 553.0,85.8 555.5,85.8 558.0,85.8 560.5,85.4 563.0,85.4 565.0,85.4 567.5,85.4 570.0,85.4 572.5,85.4 575.0,85.2 577.5,85.2 579.5,85.2 582.0,85.6 584.5,85.6 587.0,85.0 589.5,85.0 591.5,85.0 594.0,85.2 596.5,85.0 599.0,85.0 601.5,85.0 603.5,85.0 606.0,85.0 608.5,85.0 611.0,85.0 613.5,85.0 615.5,85.0 618.0,85.0 620.5,85.0 623.0,85.0 625.5,85.0 627.5,85.0 630.0,85.0 632.5,85.0 635.0,85.0 637.5,85.0 639.5,85.4 642.0,85.8 644.5,87.0 647.0,85.0 649.5,85.0 651.5,85.0 654.0,85.0 656.5,85.0 659.0,85.0 661.5,85.0 663.5,85.0 666.0,85.0 668.5,85.0 671.0,85.0 673.5,85.0 675.5,85.0 678.0,85.4 680.5,85.4 683.0,85.4 685.5,85.4 687.5,85.4 690.0,85.8 692.5,85.8 695.0,85.8 697.5,85.8 699.5,85.8 702.0,86.4 704.5,86.4 707.0,86.4"/><circle class="pie-ring mq-hi-ring" cx="756" cy="76" r="6"/><circle class="mq-hi" cx="756" cy="76" r="6"/><text class="tick" x="765" y="79.5">70</text><text class="head" x="80" y="113" text-anchor="end">R2</text><rect class="fr" x="141.6" y="102.0" width="355.4" height="12"/><path class="fr" d="M497.0 102.0 l7 6 l-7 6 z"/><rect class="mm-A" x="287.6" y="102.0" width="2.4" height="12"/><text class="base mm-A" x="289.3" y="99.0" text-anchor="middle">A</text><rect class="mm-G" x="386.1" y="102.0" width="2.4" height="12"/><text class="base mm-G" x="387.8" y="99.0" text-anchor="middle">G</text><polyline class="qual" points="142.5,118.4 145.0,118.4 147.5,118.4 150.0,117.8 152.0,117.8 154.5,117.8 157.0,117.8 159.5,117.8 162.0,117.4 164.0,117.4 166.5,117.4 169.0,117.4 171.5,117.4 174.0,117.0 176.0,117.0 178.5,117.0 181.0,117.0 183.5,117.0 186.0,117.0 188.0,117.0 190.5,117.0 193.0,117.0 195.5,117.0 198.0,117.0 200.0,117.0 202.5,117.0 205.0,117.0 207.5,117.0 210.0,117.2 212.0,117.0 214.5,117.2 217.0,117.0 219.5,117.0 222.0,117.0 224.0,117.6 226.5,117.4 229.0,117.2 231.5,117.0 234.0,117.0 236.0,117.0 238.5,117.0 241.0,117.0 243.5,117.0 246.0,117.0 248.0,117.0 250.5,117.0 253.0,117.0 255.5,117.0 258.0,117.0 260.0,117.0 262.5,117.0 265.0,117.0 267.5,117.0 270.0,117.2 272.5,117.0 274.5,117.0 277.0,117.4 279.5,117.4 282.0,117.6 284.5,117.8 286.5,117.8 289.0,123.6 291.5,119.1 294.0,118.4 296.5,118.0 298.5,118.2 301.0,118.0 303.5,118.0 306.0,118.0 308.5,118.0 310.5,118.0 313.0,118.2 315.5,118.2 318.0,118.2 320.5,118.2 322.5,118.2 325.0,118.2 327.5,118.2 330.0,118.2 332.5,118.2 334.5,118.2 337.0,118.2 339.5,118.2 342.0,118.2 344.5,118.2 346.5,118.2 349.0,118.2 351.5,118.2 354.0,118.2 356.5,118.2 358.5,118.2 361.0,118.2 363.5,118.2 366.0,118.2 368.5,118.2 370.5,118.2 373.0,118.2 375.5,118.2 378.0,118.2 380.5,118.2 382.5,118.2 385.0,118.4 387.5,118.6 390.0,118.2 392.5,118.2 394.5,118.2 397.0,118.2 399.5,118.2 402.0,118.2 404.5,118.2 406.5,118.2 409.0,118.2 411.5,118.2 414.0,118.2 416.5,118.2 418.5,118.2 421.0,118.2 423.5,118.2 426.0,118.2 428.5,118.0 431.0,118.0 433.0,118.0 435.5,118.0 438.0,118.0 440.5,118.2 443.0,118.2 445.0,118.2 447.5,118.2 450.0,118.2 452.5,118.2 455.0,118.0 457.0,118.0 459.5,118.0 462.0,118.0 464.5,118.0 467.0,118.0 469.0,118.2 471.5,118.2 474.0,118.2 476.5,118.2 479.0,118.2 481.0,118.2 483.5,118.2 486.0,118.2 488.5,118.2 491.0,118.2 493.0,118.0 495.5,118.2"/><circle class="pie-ring mq-hi-ring" cx="756" cy="108" r="6"/><circle class="mq-hi" cx="756" cy="108" r="6"/><text class="tick" x="765" y="111.5">70</text><path class="fr-line" d="M353.0 66.0 v-4 H497.0 v4"/><text class="ink" x="503.0" y="66.0"><tspan class="fr-text" font-weight="700">60 bp</tspan> overlap</text><text class="ink" x="750" y="56">MAPQ</text></g></svg>

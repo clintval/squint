@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="138" viewBox="0 0 820 138" role="img"><title>SRR13948565.1000001</title><style>
+    text { font-family: Helvetica, Arial, sans-serif; }
+    .head { fill: #57606a; font-size: 13px; font-weight: 700; }
+    .ink { fill: #57606a; font-size: 12px; }
+    .tick { fill: #8c8b86; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+    .axis { stroke: #8c8b86; stroke-width: 1; fill: none; }
+    .base { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; }
+    .fr { fill: #2a78d6; } .fr-text { fill: #2a78d6; } .fr-line { stroke: #2a78d6; fill: none; stroke-width: 1.5; }
+    .rf { fill: #bf8700; } .rf-text { fill: #bf8700; } .rf-line { stroke: #bf8700; fill: none; stroke-width: 1.5; }
+    .tandem { fill: #8250df; } .tandem-text { fill: #8250df; } .tandem-line { stroke: #8250df; fill: none; stroke-width: 1.5; }
+    .inter { fill: #1b7c83; } .inter-text { fill: #1b7c83; } .inter-line { stroke: #1b7c83; fill: none; stroke-width: 1.5; }
+    .single { fill: #57606a; } .single-text { fill: #57606a; } .single-line { stroke: #57606a; fill: none; stroke-width: 1.5; }
+    .sec { fill: #8c8b86; fill-opacity: 0.5; } .sec-line { stroke: #8c8b86; fill: none; stroke-width: 1.5; }
+    .clip { fill-opacity: 0.08; stroke-dasharray: 2 2; stroke-width: 1; }
+    .hardclip { fill: none; stroke: #8c8b86; stroke-width: 1; stroke-dasharray: 1 2; }
+    .skip { stroke-dasharray: 3 3; stroke-width: 1; }
+    .deletion { stroke: #cf222e; stroke-width: 1.5; fill: none; }
+    .del-text { fill: #cf222e; font-weight: 700; }
+    .ghost { fill: none; stroke-dasharray: 4 3; stroke-width: 1.2; }
+    .overlap { fill: #2a78d6; fill-opacity: 0.07; }
+    .ins { stroke: #8250df; stroke-width: 2; fill: none; }
+    .ins-text { fill: #8250df; font-size: 10px; font-weight: 700; }
+    .qual { fill: none; stroke: #8c8b86; stroke-width: 0.8; }
+    .diff { fill: #cf222e; }
+    .meth { fill: #cf222e; } .unmeth { fill: #0969da; }
+    .pie-ring { fill: none; stroke-width: 1.2; }
+    .mq-hi { fill: #1a7f37; } .mq-mid { fill: #bf8700; } .mq-lo { fill: #cf222e; }
+    .mq-hi-ring { stroke: #1a7f37; } .mq-mid-ring { stroke: #bf8700; } .mq-lo-ring { stroke: #cf222e; }
+    .mm-A { fill: #1a7f37; } .mm-C { fill: #0969da; } .mm-G { fill: #bc4c00; } .mm-T { fill: #cf222e; } .mm-N { fill: #8c8b86; }
+    .chip-x { fill: #ff87af; } .chip-y { fill: #0969da; } .chip-m { fill: #cf222e; } .chip-n { fill: #d0d7de; }
+    .chip-text { fill: #ffffff; font-size: 11px; font-weight: 700; }
+    .chip-n-text { fill: #57606a; font-size: 11px; font-weight: 700; }
+    .seq { fill: #2a78d6; } .bc { fill: #12875c; } .umi { fill: #8250df; }
+    @media (prefers-color-scheme: dark) {
+      .head, .ink { fill: #c9d1d9; }
+      .tick { fill: #8b949e; }
+      .axis { stroke: #8b949e; }
+      .fr { fill: #388bfd; } .fr-text { fill: #79c0ff; } .fr-line { stroke: #79c0ff; }
+      .rf { fill: #d29922; } .rf-text { fill: #e3b341; } .rf-line { stroke: #e3b341; }
+      .tandem { fill: #8957e5; } .tandem-text { fill: #d2a8ff; } .tandem-line { stroke: #d2a8ff; }
+      .inter { fill: #39c5cf; } .inter-text { fill: #56d4dd; } .inter-line { stroke: #56d4dd; }
+      .single { fill: #8b949e; } .single-text { fill: #c9d1d9; } .single-line { stroke: #c9d1d9; }
+      .overlap { fill: #388bfd; fill-opacity: 0.12; }
+      .ins { stroke: #d2a8ff; } .ins-text { fill: #d2a8ff; }
+      .deletion { stroke: #ff7b72; } .del-text { fill: #ff7b72; }
+      .qual { stroke: #8b949e; }
+      .diff, .meth { fill: #ff7b72; } .unmeth { fill: #79c0ff; }
+      .mq-hi { fill: #3fb950; } .mq-mid { fill: #d29922; } .mq-lo { fill: #ff7b72; }
+      .mq-hi-ring { stroke: #3fb950; } .mq-mid-ring { stroke: #d29922; } .mq-lo-ring { stroke: #ff7b72; }
+      .mm-A { fill: #3fb950; } .mm-C { fill: #79c0ff; } .mm-G { fill: #ffa657; } .mm-T { fill: #ff7b72; }
+      .chip-y { fill: #388bfd; } .chip-m { fill: #da3633; } .chip-n { fill: #30363d; } .chip-n-text { fill: #c9d1d9; }
+      .seq { fill: #79c0ff; } .bc { fill: #56d364; } .umi { fill: #d2a8ff; }
+    }
+</style><g transform="translate(0,0)"><rect class="overlap" x="379.6" y="67.0" width="84.4" height="60.0" rx="3"/><text class="head" x="16" y="18">SRR13948565.1000001</text><text class="ink" x="804" y="18" text-anchor="end"><tspan class="fr-text" font-weight="700">FR</tspan>  ·  260 bp insert  ·  2 records</text><path class="axis" d="M120.0 40 H730.0"/><path class="axis" d="M146.0 40 V45"/><path class="axis" d="M254.1 40 V45"/><path class="axis" d="M362.3 40 V45"/><path class="axis" d="M470.4 40 V45"/><path class="axis" d="M578.6 40 V45"/><path class="axis" d="M686.7 40 V45"/><text class="tick" y="35" text-anchor="middle"><tspan x="146.0">55,191,700</tspan><tspan x="254.1">+50</tspan><tspan x="362.3">+100</tspan><tspan x="470.4">+150</tspan><tspan x="578.6">+200</tspan><tspan x="686.7">+250</tspan></text><rect class="chip-n" x="120.0" y="44" width="37" height="15" rx="7.5"/><text class="chip-n-text" x="138.5" y="55" text-anchor="middle">chr7</text><text class="head" x="80" y="81" text-anchor="end">R1</text><rect class="clip fr-line" x="141.6" y="70.5" width="4.3" height="11"/><rect class="fr" x="146.0" y="70.0" width="212.0" height="12"/><path class="ins" d="M357.9 67.0 V85.0 M354.9 67.0 h6 M354.9 85.0 h6"/><text class="ins-text" x="357.9" y="64.0" text-anchor="middle">1</text><rect class="fr" x="357.9" y="70.0" width="106.0" height="12"/><path class="fr" d="M463.9 70.0 l7 6 l-7 6 z"/><rect class="mm-T" x="275.2" y="70.0" width="2.2" height="12"/><text class="base mm-T" x="276.8" y="67.0" text-anchor="middle">T</text><polyline class="qual" points="142.5,85.0 144.5,85.0 147.0,85.0 149.0,85.0 151.0,85.0 153.5,85.0 155.5,85.0 157.5,85.0 160.0,85.0 162.0,88.0 164.0,85.0 166.5,85.0 168.5,85.0 170.5,90.4 172.5,85.0 175.0,85.0 177.0,85.0 179.0,85.0 181.5,85.0 183.5,88.0 185.5,88.0 188.0,85.0 190.0,85.0 192.0,85.0 194.5,85.0 196.5,85.0 198.5,88.0 201.0,85.0 203.0,85.0 205.0,85.0 207.5,85.0 209.5,85.0 211.5,85.0 214.0,85.0 216.0,85.0 218.0,88.0 220.5,85.0 222.5,85.0 224.5,85.0 227.0,85.0 229.0,85.0 231.0,85.0 233.5,85.0 235.5,85.0 237.5,85.0 240.0,85.0 242.0,85.0 244.0,85.0 246.5,85.0 248.5,85.0 250.5,85.0 253.0,85.0 255.0,85.0 257.0,85.0 259.5,85.0 261.5,85.0 263.5,88.0 266.0,85.0 268.0,85.0 270.0,85.0 272.5,85.0 274.5,85.0 276.5,85.0 278.5,85.0 281.0,85.0 283.0,85.0 285.0,85.0 287.5,85.0 289.5,85.0 291.5,85.0 294.0,85.0 296.0,88.0 298.0,88.0 300.5,85.0 302.5,85.0 304.5,85.0 307.0,85.0 309.0,85.0 311.0,85.0 313.5,85.0 315.5,85.0 317.5,85.0 320.0,85.0 322.0,85.0 324.0,85.0 326.5,85.0 328.5,85.0 330.5,85.0 333.0,85.0 335.0,85.0 337.0,85.0 339.5,90.4 341.5,85.0 343.5,85.0 346.0,85.0 348.0,85.0 350.0,85.0 352.5,85.0 354.5,85.0 356.5,85.0 359.0,85.0 361.0,85.0 363.0,85.0 365.5,85.0 367.5,85.0 369.5,85.0 372.0,85.0 374.0,85.0 376.0,85.0 378.0,85.0 380.5,85.0 382.5,88.0 384.5,85.0 387.0,85.0 389.0,85.0 391.0,85.0 393.5,85.0 395.5,85.0 397.5,85.0 400.0,85.0 402.0,85.0 404.0,85.0 406.5,90.4 408.5,90.4 410.5,90.4 413.0,85.0 415.0,88.0 417.0,88.0 419.5,85.0 421.5,85.0 423.5,90.4 426.0,88.0 428.0,85.0 430.0,88.0 432.5,85.0 434.5,85.0 436.5,85.0 439.0,85.0 441.0,85.0 443.0,90.4 445.5,85.0 447.5,85.0 449.5,88.0 452.0,88.0 454.0,85.0 456.0,85.0 458.5,88.0 460.5,85.0 462.5,85.0"/><circle class="pie-ring mq-hi-ring" cx="756" cy="76" r="6"/><circle class="mq-hi" cx="756" cy="76" r="6"/><text class="tick" x="765" y="79.5">60</text><text class="head" x="80" y="113" text-anchor="end">R2</text><rect class="fr" x="379.6" y="102.0" width="151.4" height="12"/><path class="deletion" d="M531.0 108 H535.3"/><text class="tick del-text" x="533.2" y="99.0" text-anchor="middle">2</text><rect class="fr" x="535.3" y="102.0" width="173.0" height="12"/><path class="fr" d="M379.6 102.0 l-7 6 l7 6 z"/><rect class="mm-A" x="643.0" y="102.0" width="2.2" height="12"/><text class="base mm-A" x="644.6" y="99.0" text-anchor="middle">A</text><polyline class="qual" points="380.5,117.0 382.5,117.0 384.5,120.0 387.0,117.0 389.0,117.0 391.0,117.0 393.5,117.0 395.5,117.0 397.5,117.0 400.0,117.0 402.0,117.0 404.0,117.0 406.5,117.0 408.5,117.0 410.5,117.0 413.0,117.0 415.0,117.0 417.0,117.0 419.5,117.0 421.5,117.0 423.5,120.0 426.0,120.0 428.0,117.0 430.0,117.0 432.5,117.0 434.5,117.0 436.5,117.0 439.0,117.0 441.0,117.0 443.0,120.0 445.5,117.0 447.5,117.0 449.5,117.0 452.0,117.0 454.0,117.0 456.0,117.0 458.5,117.0 460.5,117.0 462.5,117.0 465.0,117.0 467.0,117.0 469.0,117.0 471.5,117.0 473.5,117.0 475.5,117.0 477.5,117.0 480.0,117.0 482.0,117.0 484.0,117.0 486.5,117.0 488.5,117.0 490.5,117.0 493.0,117.0 495.0,117.0 497.0,117.0 499.5,117.0 501.5,117.0 503.5,117.0 506.0,117.0 508.0,117.0 510.0,117.0 512.5,117.0 514.5,117.0 516.5,117.0 519.0,117.0 521.0,117.0 523.0,117.0 525.5,117.0 527.5,117.0 529.5,117.0 536.0,117.0 538.5,117.0 540.5,117.0 542.5,117.0 545.0,117.0 547.0,117.0 549.0,117.0 551.5,117.0 553.5,117.0 555.5,117.0 558.0,117.0 560.0,117.0 562.0,117.0 564.5,117.0 566.5,117.0 568.5,117.0 571.0,117.0 573.0,120.0 575.0,117.0 577.5,117.0 579.5,117.0 581.5,117.0 583.5,117.0 586.0,117.0 588.0,117.0 590.0,117.0 592.5,117.0 594.5,117.0 596.5,117.0 599.0,117.0 601.0,120.0 603.0,117.0 605.5,117.0 607.5,117.0 609.5,117.0 612.0,117.0 614.0,120.0 616.0,117.0 618.5,120.0 620.5,117.0 622.5,117.0 625.0,117.0 627.0,117.0 629.0,117.0 631.5,117.0 633.5,120.0 635.5,117.0 638.0,117.0 640.0,120.0 642.0,117.0 644.5,117.0 646.5,117.0 648.5,120.0 651.0,117.0 653.0,122.4 655.0,117.0 657.5,117.0 659.5,117.0 661.5,117.0 664.0,117.0 666.0,117.0 668.0,117.0 670.5,117.0 672.5,120.0 674.5,117.0 677.0,117.0 679.0,120.0 681.0,117.0 683.0,117.0 685.5,120.0 687.5,117.0 689.5,117.0 692.0,117.0 694.0,120.0 696.0,117.0 698.5,117.0 700.5,117.0 702.5,117.0 705.0,122.4 707.0,117.0"/><circle class="pie-ring mq-hi-ring" cx="756" cy="108" r="6"/><circle class="mq-hi" cx="756" cy="108" r="6"/><text class="tick" x="765" y="111.5">60</text><path class="fr-line" d="M379.6 66.0 v-4 H463.9 v4"/><text class="ink" x="469.9" y="66.0"><tspan class="fr-text" font-weight="700">39 bp</tspan> overlap</text><text class="ink" x="750" y="56">MAPQ</text></g></svg>

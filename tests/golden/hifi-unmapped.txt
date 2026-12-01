@@ -1,0 +1,26 @@
+╭─ m64013e_210223_231140/127/ccs ────────────────────────────────────── unmapped  1 rec  8,200 bp ─╮
+│ cycle  1       1k       2k       3k        4k       5k       6k       7k        8k               │
+│        ┴────────┴────────┴────────┴─────────┴────────┴────────┴────────┴─────────┴─              │
+│ SEQ    CAGGAAACAGCTATGACCAGGCATGAGCTA … 8,140 bp …   AAAGCCTTCTGGACTGGCCGTCGTTTTTAC  8,200 bp    │
+│ QUAL   ▇▇▇▇▆▆▇▇▇▇▆▆▇▇▆▇▇▇▇▇▇▇▇▇▆▆▆▆▇▆▆▇▇▇▇▇▆▆▆▆▆▆▆▆▅▆▆▅▆▆▆▆▆▆▆▆▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅  median Q69  │
+├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
+│ bx clipped barcode lengths              [21, 20]                                                 │
+│ ec effective coverage                   7.8724                                                   │
+│ np passes (baz2bam)                     8                                                        │
+│ rq predicted accuracy (baz2bam)         0.994627                                                 │
+│ sn signal-to-noise, ACGT (baz2bam)      {"A": 11.69, "C": 18.15, "G": 4.91, "T": 8.02}           │
+│ we end frame (baz2bam)                  7154097                                                  │
+│ ws start frame (baz2bam)                142                                                      │
+│ zm ZMW hole number (baz2bam)            127                                                      │
+│ qs subread start (baz2bam)              21                                                       │
+│ qe subread end (baz2bam)                8221                                                     │
+│ bc barcode pair indices (lima)          [18, 58]                                                 │
+│ bq barcode score (lima)                 100                                                      │
+│ cx local context flags                  12                                                       │
+│ bl leading barcode, clipped             GGTAGCACACGCACTGAGATA                                    │
+│ ql leading barcode quality              ▆█▇▇▇▆██████▇█▇█▅▇███                                    │
+│ bt trailing barcode, clipped (lima)     ATCTGATAGAGTGTGTCTAC                                     │
+│ qt trailing barcode quality             ▆▆▄▇▆█▇█▆█▆█▆█▆▆▇▇██                                     │
+│ ls clipped data blob                    149× ▅▄▂▂▄▄▅▄▄▅▅▄▄▄▄▄▄▅▅▃▃▃▃▃▃▃▄▄▅▅▃▄▄▄▅▅▃▃▃▃▃▃▃▅▄▃▃▃▃▃▃ │
+│ RG read group                           a3ad8378/18--58                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

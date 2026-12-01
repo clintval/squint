@@ -1,0 +1,13 @@
+╭─ SRR13948565.1000001 ─────────────────────────────────────────────────── unmapped  1 rec  74 bp ─╮
+│ cycle  1       10        20        30        40        50        60        70                    │
+│        ┴────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴────                │
+│ SEQ    GGAGGTGGAGCACGAGCGTACGCGTTAGGACCCGAAAGATGGTGAACTATGCCTGGGCAGGGCGAAGCCAGAGG  74 bp         │
+│ QUAL   ▇▇▇▇▇▇███████▇▄████████▇█████▇███████████████▇█████▄████▇█████▇▅█▆██▇▇▄▄▅▅  median Q36    │
+├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
+│ CB cell barcode, corrected (unmux)      CGTGGTTG-ATCATTCC-CTGGCATA                               │
+│ CY cell barcode quality                 ███████▇ ██▇███▇▆ ████████                               │
+│ RX UMI bases                            TAATATCTTA                                               │
+│ QX UMI quality                          ▅▅▇▇▇█████                                               │
+│ RG read group                           splitseq                                                 │
+│ ZS demux provenance (unmux)             {"v": 1, "outcome": "assigned", "sample": "N701_N504", … │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

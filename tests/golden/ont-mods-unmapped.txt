@@ -1,0 +1,25 @@
+╭─ 068ce426-129e-4870-bd34-16cd78edaa43 ───────────────────────────────── unmapped  1 rec  123 bp ─╮
+│ cycle  1         20           40          60          80           100         120               │
+│        ┴──────────┴────────────┴───────────┴───────────┴────────────┴───────────┴──              │
+│ SEQ    GTGTTATGCCCTGTACTTCGTTCAGTACGT … 63 bp …      AGACGACGAATCCTCGGGTGTAAGGGGGGG  123 bp      │
+│ QUAL   ▂▂▂▂▂▂▂▃▄▂▃▂▂▃▃▃▂▂▄▄▆▆▇▇█▇▇█▇▇▇██████▇▆▆▅▄▄▃▄▄▆▆▆▇▆▂▂▂▂▃▃▃▃▂▂▂▃▃▂▃▃▃▅▅▅▃▃▃▃▂  median Q12  │
+│ 5hmC              ▃    ▂                          ▃  ▂ ▂          ▂ ▃    ▁           0/8 ≥ 0.5   │
+│ 5mC               ▂    ▁                          ▆  ▇ ▇          ▄ ▅    █           5/8 ≥ 0.5   │
+├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
+│ RG read group                           modbam.unmapped                                          │
+│ qs subread start (baz2bam)              10                                                       │
+│ ns signal samples (dorado)              1542                                                     │
+│ ts TSO bases trimmed (cellranger)       0                                                        │
+│ mx read mux (dorado)                    4                                                        │
+│ ch channel (dorado)                     442                                                      │
+│ st substitution tag (baz2bam)           2022-08-18T14:16:10.445+00:00                            │
+│ du read duration, seconds (dorado)      0.3855                                                   │
+│ rn reverse full passes (ccs)            6335                                                     │
+│ f5 source FAST5 file                    merged-merged.pod5                                       │
+│ sm signal scaling midpoint (dorado)     94.241                                                   │
+│ sd signal scaling dispersion (dorado)   26.357                                                   │
+│ sv scaling version (dorado)             quantile                                                 │
+│ mv move table (dorado)                  309× ▃▁▁▁▁▁▂▁▂▁▁▁▁▂▁▁▂▁▂▁▂▂▁▁▁▂▁▂▁▁▁▂▁▁▁▂▂▁▂▂▂▁▁▁▂▁▂▁▂▂▂ │
+│ MM base modifications                   C+h? ×8  C+m? ×8                                         │
+│ ML modification probabilities           16× ▃▂▃▂▂▂▃▁▁▁▆▇▇▄▆█                                     │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

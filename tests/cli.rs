@@ -1,0 +1,285 @@
+//! The real binary on small SAM and BAM files.
+//!
+//! Drawings are compared with golden files in `tests/golden`; run with
+//! `UPDATE_GOLDEN=1` to rewrite them after an intended change.
+#![allow(clippy::format_collect)]
+
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+
+use assert_cmd::Command;
+use noodles::sam::alignment::io::Write as _;
+use noodles::{bam, sam};
+use pretty_assertions::assert_eq;
+use rstest::rstest;
+use tempfile::TempDir;
+
+fn data(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/data")
+        .join(name)
+}
+
+fn squint() -> Command {
+    let mut cmd = Command::cargo_bin("squint").unwrap();
+    cmd.env_remove("NO_COLOR");
+    cmd
+}
+
+fn draw(args: &[&str]) -> String {
+    let output = squint()
+        .args(args)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    String::from_utf8(output).unwrap()
+}
+
+fn golden(name: &str, actual: &str) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/golden")
+        .join(format!("{name}.txt"));
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, actual).unwrap();
+    }
+    let expected = fs::read_to_string(&path)
+        .unwrap_or_else(|_| panic!("missing {}; run with UPDATE_GOLDEN=1", path.display()));
+    assert_eq!(actual, expected);
+}
+
+#[rstest]
+#[case("pair-overlap")]
+#[case("split-read")]
+#[case("lone-mate")]
+#[case("rf-spliced-dup")]
+#[case("long-chimera")]
+#[case("unmux-unmapped")]
+#[case("hifi-unmapped")]
+#[case("ont-mods-unmapped")]
+fn draws_each_fixture(#[case] name: &str) {
+    let path = data(&format!("{name}.sam"));
+    let out = draw(&["--width", "100", "--color", "never", path.to_str().unwrap()]);
+    golden(name, &out);
+}
+
+#[test]
+fn draws_every_tag_on_request() {
+    let path = data("pair-overlap.sam");
+    let out = draw(&[
+        "-w",
+        "100",
+        "--color",
+        "never",
+        "--tags",
+        path.to_str().unwrap(),
+    ]);
+    golden("pair-overlap-all-tags", &out);
+}
+
+#[test]
+fn a_requested_tag_brings_its_quality_tag() {
+    let path = data("unmux-unmapped.sam");
+    let out = draw(&[
+        "-w",
+        "100",
+        "--color",
+        "never",
+        "--tags=CB",
+        path.to_str().unwrap(),
+    ]);
+    assert!(out.contains("│ CB "), "{out}");
+    assert!(out.contains("│ CY "), "{out}");
+    assert!(!out.contains("│ RX "), "{out}");
+}
+
+#[test]
+fn oneline_draws_a_line_per_template() {
+    let mut input = String::new();
+    for name in ["pair-overlap", "split-read", "lone-mate", "rf-spliced-dup"] {
+        let text = fs::read_to_string(data(&format!("{name}.sam"))).unwrap();
+        input.extend(
+            text.lines()
+                .filter(|l| !l.starts_with('@'))
+                .map(|l| format!("{l}\n")),
+        );
+    }
+    let out = squint()
+        .args(["--oneline", "-w", "100", "--color", "never", "-"])
+        .write_stdin(input)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    golden("oneline", &String::from_utf8(out).unwrap());
+}
+
+#[test]
+fn headerless_sam_on_standard_input_is_drawn() {
+    let text = fs::read_to_string(data("pair-overlap.sam")).unwrap();
+    let body: String = text
+        .lines()
+        .filter(|l| !l.starts_with('@'))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    let out = squint()
+        .args(["-w", "100", "--color", "never"])
+        .write_stdin(body)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert!(out.contains("39 bp overlap"), "{out}");
+}
+
+#[test]
+fn bam_input_is_detected() {
+    let dir = TempDir::new().unwrap();
+    let bam_path = dir.path().join("pair.bam");
+    let mut reader = File::open(data("pair-overlap.sam"))
+        .map(std::io::BufReader::new)
+        .map(sam::io::Reader::new)
+        .unwrap();
+    let header = reader.read_header().unwrap();
+    let mut writer = bam::io::Writer::new(File::create(&bam_path).unwrap());
+    writer.write_header(&header).unwrap();
+    for record in reader.record_bufs(&header) {
+        writer
+            .write_alignment_record(&header, &record.unwrap())
+            .unwrap();
+    }
+    writer.finish(&header).unwrap();
+    drop(writer);
+    let from_bam = draw(&["-w", "100", "--color", "never", bam_path.to_str().unwrap()]);
+    let from_sam = draw(&[
+        "-w",
+        "100",
+        "--color",
+        "never",
+        data("pair-overlap.sam").to_str().unwrap(),
+    ]);
+    assert_eq!(from_bam, from_sam);
+}
+
+#[test]
+fn mates_apart_are_drawn_apart_with_phantoms() {
+    let text = fs::read_to_string(data("pair-overlap.sam")).unwrap();
+    let records: Vec<&str> = text.lines().filter(|l| !l.starts_with('@')).collect();
+    let other = "other\t4\t*\t0\t0\t*\t*\t0\t0\tACGT\tIIII";
+    let input = format!("{}\n{other}\n{}\n", records[0], records[1]);
+    let out = squint()
+        .args(["-w", "100", "--color", "never"])
+        .write_stdin(input)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert_eq!(out.matches("╭─ SRR13948565.1000001").count(), 2, "{out}");
+    assert_eq!(out.matches(" mate ").count(), 2, "{out}");
+}
+
+#[test]
+fn color_follows_the_flag_and_no_color() {
+    let path = data("pair-overlap.sam");
+    let path = path.to_str().unwrap();
+    assert!(draw(&["--color", "always", path]).contains('\u{1b}'));
+    assert!(!draw(&["--color", "never", path]).contains('\u{1b}'));
+    let out = squint()
+        .env("NO_COLOR", "1")
+        .arg(path)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert!(!String::from_utf8(out).unwrap().contains('\u{1b}'));
+}
+
+#[test]
+fn limit_stops_early() {
+    let mut input = String::new();
+    for name in ["pair-overlap", "lone-mate"] {
+        input.push_str(&fs::read_to_string(data(&format!("{name}.sam"))).unwrap());
+    }
+    let out = squint()
+        .args(["-n", "1", "--color", "never", "-"])
+        .write_stdin(input)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(String::from_utf8(out).unwrap().matches("╭─ SRR").count(), 1);
+}
+
+#[test]
+fn a_malformed_record_is_an_error() {
+    squint()
+        .args(["--color", "never", "-"])
+        .write_stdin("q\t0\tchr1\t1\n")
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("11 tab-separated columns"));
+}
+
+#[test]
+fn writes_svg() {
+    let dir = TempDir::new().unwrap();
+    let out = dir.path().join("pair.svg");
+    let path = data("pair-overlap.sam");
+    draw(&["--svg", out.to_str().unwrap(), path.to_str().unwrap()]);
+    let svg = fs::read_to_string(&out).unwrap();
+    golden("pair-overlap.svg", &svg);
+    assert!(svg.contains("prefers-color-scheme: dark"));
+}
+
+#[test]
+fn image_mode_sends_an_inline_image_then_the_records() {
+    let path = data("split-read.sam");
+    let out = squint()
+        .env("TERM_PROGRAM", "iTerm.app")
+        .env_remove("TMUX")
+        .args([
+            "--image",
+            "always",
+            "--color",
+            "never",
+            "-w",
+            "100",
+            path.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert!(
+        out.starts_with("\u{1b}]1337;File=inline=1;"),
+        "{}",
+        &out[..40]
+    );
+    assert!(out.contains("├─ records"));
+    assert!(!out.contains("MAPQ       │"));
+}
+
+#[test]
+fn piped_output_has_no_images_by_default() {
+    let path = data("split-read.sam");
+    let out = squint()
+        .env("TERM_PROGRAM", "iTerm.app")
+        .args(["--color", "never", path.to_str().unwrap()])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert!(!String::from_utf8(out).unwrap().contains("1337;File"));
+}
