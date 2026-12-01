@@ -973,7 +973,9 @@ fn edit_spans(r: &Record, nm: i64, with_rate: bool) -> Spans {
     let style = color.map_or(plain(), |c| bold().fg(c));
     let mut out = vec![("NM ".to_string(), faint()), (nm.to_string(), style)];
     if nm > 0 && with_rate {
-        let text = if rate < 10.0 {
+        let text = if rate < 0.1 {
+            format!(" {rate:.2}%")
+        } else if rate < 10.0 {
             format!(" {rate:.1}%")
         } else {
             format!(" {rate:.0}%")

@@ -119,17 +119,6 @@ MIT License 2026 · Clint Valentine
 
 </details>
 
-## Introduction
-
-The tool `squint` draws each template, the records that share a read name, in its own box, with its reads on a shared reference axis.
-
-- **Reads** point in their true orientation, with mismatches, indels, clips and base qualities drawn in place.
-- **Colors** follow pair orientation, such as blue for FR and cyan for mates on other contigs, and chrX, chrY and chrM get pink, blue and red chips.
-- **Records** stream through: neighbors sharing a name are drawn together, and a missing mate is placed from RNEXT, PNEXT and MC.
-- **Checks** mark proper pairs with a green ✓ and list integrity problems in red, in the spirit of Picard's `ValidateSamFile`.
-- **Long reads** gain a read axis and a list of junctions, and MM and ML base modifications get their own strip.
-- **Links** open each locus in a running IGV desktop, in terminals that support them.
-
 ## Quick Start
 
 Draw every template in a file, or pipe records in from `samtools`:
@@ -156,19 +145,9 @@ Sort a region by name so mates arrive together, then draw one template.
 ```console
 ❯ samtools view -b "$ILLUMINA" chr7:55174000-55175500 | samtools sort -n -o egfr.bam
 ❯ samtools view -h egfr.bam | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:1:2204:16730:51951' | squint
-╭─ HISEQ1:18:H8VC6ADXX:1:2204:16730:51951 ─────────────────────────────────  FR  ✓  236 bp  2 rec ─╮
-│           chr7   55,174,850         +50           +100           +150           +200  MAPQ       │
-│          ─────────────┴──────────────┴──────────────┴──────────────┴──────────────┴──            │
-│                                       ╭────────────────╮ 60 bp overlap                           │
-│ R1                                    ◀━━━G━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   ● 70       │
-│                                       ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▆▇▇▇██▇██████▇▆████▇▇▇▇              │
-│ R2         ━━━━━━━━━━━━━━━━━━A━━━━━━━━━━━━G━━━━━━━━━━━━▶                              ● 70       │
-│            ▇▇▇███████▇███████▂▆▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇                                         │
-├─ records ────────────────────────────────────────────────────────────────────────────────────────┤
-│ R1       ◀ chr7:55,174,902     ●70  148M   NM 1 0.7%   AS 30            83   ✓ proper            │
-│ R2       ▶ chr7:55,174,814     ●70  148M   NM 2 1.4%   AS 42            163  ✓ proper·mate rev   │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
+
+<img src=".github/img/egfr-pair.svg" width="100%" alt="An Illumina read pair over EGFR exon 19 on a shared chr7 axis, overlapping by 60 bp, with mismatched bases in color, quality strips under each read and a row per record.">
 
 The bracket over the reads marks where R1 and R2 overlap.
 Mismatched bases take IGV's colors, and each quality strip dips yellow below Q20 and red below Q10.
@@ -179,16 +158,9 @@ Scan many templates at once with `--oneline`, where upper half blocks are R1 and
 
 ```console
 ❯ samtools view egfr.bam | squint --oneline -n 8
-template              orient insert  R1 ▀  R2 ▄  both █                  MAPQ   where
-HISEQ1:…01:6654:56462 FR        434   ▄▄▄▄▄▄▄▄▄▄▄──────────▀▀▀▀▀▀▀▀▀▀▀   ●      chr7:55,175,277
-HISEQ1:…1:10447:73174 FR        496   ▀▀▀▀▀▀▀▀▀▀────────────▄▄▄▄▄▄▄▄▄▄   ●●     chr7:55,174,880
-HISEQ1:…02:8034:57260 FR        592   ▄▄▄▄▄▄▄▄▄──────────────▀▀▀▀▀▀▀▀▀   ●      chr7:55,174,170
-HISEQ1:…02:8055:72947 FR        717   ▄▄▄▄▄▄▄──────────────────▀▀▀▀▀▀▀   ●      chr7:55,174,211
-HISEQ1:…2:12159:53007 FR        757   ▀▀▀▀▀▀▀──────────────────▄▄▄▄▄▄▄   ●      chr7:55,175,160
-HISEQ1:…3:14257:92162 FR        909   ▄▄▄▄▄▄────────────────────▀▀▀▀▀▀   ●      chr7:55,174,541
-HISEQ1:…5:14812:18324 FR        524   ▀▀▀▀▀▀▀▀▀▀────────────▄▄▄▄▄▄▄▄▄▄   ●●     chr7:55,174,009
-HISEQ1:…5:19262:98263 FR        580   ▄▄▄▄▄▄▄▄▄──────────────▀▀▀▀▀▀▀▀▀   ●●     chr7:55,174,877
 ```
+
+<img src=".github/img/oneline.svg" width="100%" alt="Eight read pairs, one per line, with R1 as upper half blocks and R2 as lower half blocks joined by a line, each with its MAPQ and locus.">
 
 A mate outside the fetched region is drawn faint, from the mate fields of the record that is present.
 
@@ -199,25 +171,9 @@ A HiFi read aligned to chr7 with its last 7 kb on chrX, both parts at MAPQ 60.
 ```console
 ❯ read='m84039_230928_213653_s3/134873676/ccs'
 ❯ { samtools view -h "$HIFI" chr7:54954629-54954630; samtools view "$HIFI" chrX:64405403-64405404; } | grep -e '^@' -e "$read" | squint
-╭─ m84039_230928_213653_s3/134873676/ccs ────────────────────────────────── single  2 rec (1 sup) ─╮
-│           chr7        54,960,000        +5,000              chrX     64,410,000       MAPQ       │
-│          ──┴───────────────┴───────────────┴───────── ╱╱   ───────────────┴──────────            │
-│                                                 ╭────────── chr7 → chrX ──────────╮              │
-│ read      ━━━━━━━━─━━━━─━━━C━━▾━━━━━━━━━━━━━━━━━▶7k╌       ◀━━▾━━━━━━━━━━━━━━━A─━━━╌╌ ●● 60·60   │
-│   qual    ██████████████████████████████████████████       ██████████████████████████            │
-│   5mC      ▇▆█▅▇▅▇▅█▅▇█▅▅█▆▅▄█▅█▇▅▅▇▇▆ ▆▇▄  ▂▃▅▁             ▅▁▂ ▂█▂ ▃▄ ▄▆▇▇▄▅▇▄█▅               │
-├─ read axis ──────────────────────────────────────────────────────────────────────────────────────┤
-│ read     0            5k             10k            15k              aligned to           MAPQ   │
-│          ┴─────────────┴──────────────┴──────────────┴────────────                               │
-│ prim     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▶┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄   chr7:54,954,629 +    ● 60   │
-│ sup      ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄◀━━━━━━━━━━━━━━━━━━━━━   chrX:64,405,403 −    ● 60   │
-├─ junctions ──────────────────────────────────────────────────────────────────────────────────────┤
-│ read 12,004  chr7:54,966,633 → chrX:64,412,439  no gap  inter-chromosomal                        │
-├─ records ────────────────────────────────────────────────────────────────────────────────────────┤
-│ read     ▶ chr7:54,954,629     ●60  12kM 1I 2D 7kS (10 ops)   NM 4 0.0%     0                    │
-│ read sup ◀ chrX:64,405,403     ●60  7kM 2I 1D 12kS (8 ops)    NM 4 0.1%     2064                 │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
+
+<img src=".github/img/split.svg" width="100%" alt="A PacBio HiFi read on a broken axis, aligned to chr7 and then chrX, with a junction bracket, 5mC strips, a read axis and the junction between its two parts.">
 
 The read axis places each alignment where it falls along the read, in the order it was sequenced.
 The junctions list where one part leaves the reference and the next begins, and any bases between them.
@@ -230,51 +186,13 @@ A 30 kb HiFi read across the EGFR promoter, with its 5mC calls and phasing tags.
 ❯ samtools view -h "$HIFI" chr7:55019000-55019100 \
     | grep -e '^@' -e 'm84039_230928_213653_s3/220989191/ccs' \
     | squint --tags=MM,np,rq,HP,PS
-╭─ m84039_230928_213653_s3/220989191/ccs ────────────────────────────────────────── single  1 rec ─╮
-│           chr7   54,995,000   +5,000     +10,000     +15,000    +20,000     +25,000   MAPQ       │
-│          ─┴───────────┴──────────┴──────────┴───────────┴──────────┴───────────┴─────            │
-│ read       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▶   ● 60       │
-│   qual     ███▇████████████▇▇▇███████████████████▇██████████████████████████▇▇▇▇▇▇▇              │
-│   diff     ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁              │
-│   5mC       ▅▅▆▆▅▇▅▆▇▅▆█▆ ▆▆▁▁▆▄▂▆▅ ▆▆▅▅▆▅▇▅▇▆▅▆▅▅▂▆▇▃▆▇ ▂▆▂█▄▇ ▆▄▇▄▇▆▇▄▆▄▅▃▃▂▃▃▅▅█              │
-├─ records ────────────────────────────────────────────────────────────────────────────────────────┤
-│ read     ▶ chr7:54,990,460     ●60  30kM 23I 34D (132 ops)   NM 69 0.2%    0                     │
-├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
-│                                   read                                                           │
-│ np full passes                    5                                                    consensus │
-│ rq predicted accuracy             0.998293                                                       │
-│ MM base modifications             C+m? ×550                                        modifications │
-│ ML modification probabilities     550× ▄▆▆▆▇▆▆▆▃▆▆▅▆▅▇▇▆▆▆▅▄▆▅▅▅▅▆▆▆▄▅▂▃▃▃▂▁▂▃▃▃▂▂▄▃▂▃▂▂▃▃▃▂▃▆▆  │
-│ HP haplotype                      1                                                   annotation │
-│ PS phase set                      54609605                                                       │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
+
+<img src=".github/img/hifi-5mc.svg" width="100%" alt="A 30 kb HiFi read on chr7 with quality, divergence and 5mC strips, then its MM, ML, pass, accuracy and phasing tags in groups.">
 
 Asking for MM brings in ML, the probabilities that go with it, as asking for CB brings in CY.
 The diff strip summarizes mismatches and small indels when a read has too many to draw one by one.
-
-### Unmapped Records from unmux
-
-Unmapped templates are drawn as cards of bases, qualities and tags, with quality tags drawn under the sequences they belong to.
-
-```console
-❯ squint -n 1 splitseq.unmapped.bam
-╭─ SRR13948565.1000001 ─────────────────────────────────────────────────── unmapped  1 rec  74 bp ─╮
-│ cycle  1       10        20        30        40        50        60        70                    │
-│        ┴────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴────                │
-│ SEQ    GGAGGTGGAGCACGAGCGTACGCGTTAGGACCCGAAAGATGGTGAACTATGCCTGGGCAGGGCGAAGCCAGAGG  74 bp         │
-│ QUAL   ▇▇▇▇▇▇███████▇▄████████▇█████▇███████████████▇█████▄████▇█████▇▅█▆██▇▇▄▄▅▅  median Q36    │
-├─ tags ───────────────────────────────────────────────────────────────────────────────────────────┤
-│ CB cell barcode, corrected              CGTGGTTG-ATCATTCC-CTGGCATA              barcodes and IDs │
-│ CY cell barcode quality                 ███████▇ ██▇███▇▆ ████████                               │
-│ RG read group                           splitseq                                                 │
-│ RX UMI bases                            TAATATCTTA                                               │
-│ QX UMI quality                          ▅▅▇▇▇█████                                               │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-```
-
-Tag labels come from the SAM tags specification and from the tools that write each tag, chosen by the `@PG` lines in the header.
-Tags are listed by group, such as alignment, barcodes and IDs, or consensus, and alphabetically within each group.
+Tag labels come from the SAM tags specification and the tools that write each tag, and tags are listed by group.
 
 ## Development and Testing
 
