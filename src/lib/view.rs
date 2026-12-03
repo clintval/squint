@@ -171,6 +171,7 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
             color,
             label: record_label(r),
             heading: None,
+            rule: false,
         })
         .collect();
     record_rows(&mut cv, &rows, opts);
@@ -913,6 +914,8 @@ pub(crate) struct Row<'a> {
     pub color: Color,
     pub label: String,
     pub heading: Option<Spans>,
+    /// Whether a dotted rule separates this row from the rows above.
+    pub rule: bool,
 }
 
 /// Record rows that share NM and AS columns and one level of detail.
@@ -947,6 +950,9 @@ pub(crate) fn record_rows(cv: &mut Canvas, rows: &[Row], opts: &Options) {
         })
         .unwrap_or(DETAILS[DETAILS.len() - 1]);
     for row in rows {
+        if row.rule {
+            crate::frame::rule(cv);
+        }
         if let Some(heading) = &row.heading {
             let y = cv.row();
             spans(cv, y, 2, heading);

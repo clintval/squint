@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashSet};
 use ratatui_core::style::Color;
 
 use crate::canvas::Canvas;
-use crate::frame::divider;
+use crate::frame::{divider, rule};
 use crate::glyphs::{
     PURPLE, base_style, bold, chip, dim, faint, fg, qual_stats, qual_style, spark, strand,
     thousands,
@@ -317,6 +317,8 @@ pub struct AtRow<'a> {
     pub record: &'a Record,
     pub label: String,
     pub color: Color,
+    /// Whether a dotted rule separates this row from the rows above.
+    pub rule: bool,
 }
 
 /// Each record's base at `at`, with its quality and whether it matches the reference.
@@ -328,6 +330,7 @@ pub fn at_rows(cv: &mut Canvas, t: &Template, at: &(String, u64), color: Color) 
             record: r,
             label: record_label(r),
             color,
+            rule: false,
         })
         .collect();
     at_section(cv, &rows, at);
@@ -345,14 +348,20 @@ pub fn at_section(cv: &mut Canvas, rows: &[AtRow], at: &(String, u64)) {
         bold().fg(Color::Yellow),
     );
     let mut any = false;
+    let mut pending = false;
     for row in rows.iter().filter(|row| {
         row.record.is_mapped() && row.record.contig.as_deref() == Some(contig.as_str())
     }) {
         let (r, color) = (row.record, row.color);
+        pending |= row.rule;
         let l = lane(r);
         let Some(cell) = l.cells.get(pos).copied() else {
             continue;
         };
+        if pending && any {
+            rule(cv);
+        }
+        pending = false;
         any = true;
         let y = cv.row();
         cv.put(y, 2, &row.label, bold());

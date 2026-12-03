@@ -10,7 +10,7 @@ use ratatui_core::style::{Color, Style};
 
 use crate::bases::{AtRow, at_section as at_section_rows};
 use crate::canvas::Canvas;
-use crate::frame::{divider, frame};
+use crate::frame::{divider, frame, rule};
 use crate::glyphs::{
     PURPLE, base_style, bold, chip, contig_style, dim, faint, fg, mapq_pie, mapq_style, plain,
     qual_stats, qual_style, spark, thousands,
@@ -370,15 +370,18 @@ fn at_section(cv: &mut Canvas, parts: &Parts, at: &(String, u64)) {
         .iter()
         .zip(&parts.numbers)
         .zip(&parts.slots)
-        .flat_map(|((reads, numbers), slot)| {
+        .enumerate()
+        .flat_map(|(i, ((reads, numbers), slot))| {
             reads
                 .iter()
                 .zip(numbers)
                 .take(MAX_READS)
-                .map(move |(p, n)| AtRow {
+                .enumerate()
+                .map(move |(k, (p, n))| AtRow {
                     record: p.record,
                     label: format!("{n:>2} {}", p.record.mate().label()),
                     color: strand_color(*slot),
+                    rule: i > 0 && k == 0,
                 })
         })
         .collect();
@@ -581,8 +584,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
     {
         let color = strand_color(parts.slots[i]);
         if i > 0 {
-            let y = cv.row();
-            cv.put(y, 2, &"┈".repeat(width - 4), dim(faint()));
+            rule(&mut cv);
         }
         let y = cv.row();
         if let Some(s) = strand {
@@ -665,9 +667,12 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         .collect();
     let shown = |n: usize| drawn.is_empty() || drawn.contains(&(n + 1));
     let mut rows: Vec<Row> = Vec::new();
+    let mut last = None;
     for (n, (strand, t)) in members.iter().enumerate().filter(|(n, _)| shown(*n)) {
         let i = parts.strands.iter().position(|s| s == strand).unwrap_or(0);
         let color = strand_color(parts.slots[i]);
+        let next = last.is_some_and(|l| l != i);
+        last = Some(i);
         for (k, r) in t.records.iter().enumerate() {
             let heading = (k == 0).then(|| {
                 let mut spans: Spans = vec![(format!("{:>2} ", n + 1), bold())];
@@ -682,6 +687,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
                 color,
                 label: format!("   {}", record_label(r)),
                 heading,
+                rule: next && k == 0,
             });
         }
     }
