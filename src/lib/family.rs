@@ -428,21 +428,22 @@ pub fn header(width: usize) -> Canvas {
     for (i, style) in [fg(a), fg(b), fg(a).bg(b)].into_iter().enumerate() {
         cv.put(y, NAME + 16 + i, if i == 1 { "▄" } else { "▀" }, style);
     }
-    let key = [Verdict::BothStrands, Verdict::OneStrand, Verdict::Minority];
-    let words: Vec<&str> = key.iter().map(|v| v.spans().0).collect();
-    let len = "alts: ".len() + words.join(" · ").chars().count();
+    cv
+}
+
+/// The key to the alts counts, after the last family line.
+pub fn legend(width: usize) -> Canvas {
+    let mut cv = Canvas::new(width);
     let y = cv.row();
-    let mut x = cv.put(
-        y,
-        (NAME + 18 + GLYPH).min(width.saturating_sub(len)),
-        "alts: ",
-        dim(faint()),
-    );
-    for (i, (verdict, word)) in key.iter().zip(words).enumerate() {
+    let mut x = cv.put(y, 0, "alts: ", dim(faint()));
+    for (i, verdict) in [Verdict::BothStrands, Verdict::OneStrand, Verdict::Minority]
+        .into_iter()
+        .enumerate()
+    {
         if i > 0 {
             x = cv.put(y, x, " · ", dim(faint()));
         }
-        x = cv.put(y, x, word, dim(fg(verdict.color())));
+        x = cv.put(y, x, verdict.spans().0, dim(fg(verdict.color())));
     }
     cv
 }

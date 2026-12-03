@@ -150,12 +150,12 @@ fn oneline_draws_a_line_per_family() {
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines.len(), 4, "{out}");
     assert!(lines[0].starts_with("family"), "{out}");
+    assert!(lines[1].contains("duplex     3·2"), "{out}");
+    assert!(lines[1].contains("1·1·1  chr7:1,000"), "{out}");
     assert!(
-        lines[1].contains("alts: both strands · one strand · minority"),
+        lines[3].starts_with("alts: both strands · one strand · minority"),
         "{out}"
     );
-    assert!(lines[2].contains("duplex     3·2"), "{out}");
-    assert!(lines[2].contains("1·1·1  chr7:1,000"), "{out}");
 }
 
 #[test]
