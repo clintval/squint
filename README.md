@@ -88,7 +88,7 @@ Options:
           
           Asking for a tag also brings in its family, such as CY for CB and ML for MM.
           Unmapped templates always show their tags. A JSON value too wide for its
-          line spreads over up to 12 indented lines; set SQUINT_JSON_LINES to change
+          line spreads over up to 40 indented lines; set SQUINT_JSON_LINES to change
           that limit, or to 1 to keep it on one clipped line.
 
       --no-tags

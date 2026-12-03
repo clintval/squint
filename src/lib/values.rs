@@ -116,7 +116,7 @@ fn json_value(value: &serde_json::Value, out: &mut Spans) {
 pub const JSON_LINES_VAR: &str = "SQUINT_JSON_LINES";
 
 /// The most lines a JSON value spreads over before the rest is counted.
-const JSON_LINES: usize = 12;
+const JSON_LINES: usize = 40;
 
 /// The JSON line limit from `value`, the variable's text, or the default.
 fn json_limit(value: Option<&str>) -> usize {
@@ -458,9 +458,9 @@ mod tests {
             .iter()
             .map(text)
             .collect();
-        assert_eq!(lines.len(), 12);
-        assert_eq!(lines[10], r#"  "read09","#);
-        assert_eq!(lines[11], "… 31 more lines");
+        assert_eq!(lines.len(), 40);
+        assert_eq!(lines[38], r#"  "read37","#);
+        assert_eq!(lines[39], "… 3 more lines");
         assert!(
             json_lines(
                 &field("XP", 'Z', "plain text that is long"),
