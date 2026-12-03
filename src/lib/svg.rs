@@ -1,13 +1,16 @@
 //! Drawings as SVG on a fixed character grid, styled like a terminal window, and as PNG.
 //!
-//! Block elements become rectangles and box drawing becomes strokes, so bars have no
-//! seams and borders join across rows in any font.
+//! Text is drawn as glyph outlines from a bundled Fira Code, block elements as rectangles
+//! and box drawing as strokes, so a drawing looks the same in every viewer, offline and
+//! with no fonts installed.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use anyhow::{Context as _, Result};
 use ratatui_core::style::{Color, Modifier};
 use resvg::{tiny_skia, usvg};
+use ttf_parser::{Face, OutlineBuilder};
 use unicode_width::UnicodeWidthStr;
 
 use crate::canvas::Canvas;
@@ -26,7 +29,101 @@ const BASIC: [&str; 16] = [
     "#2d3139", "#ff6b6b", "#4fd18b", "#f2c14e", "#58a6ff", "#d2a8ff", "#56d4dd", "#c9d1d9",
     "#6e7681", "#ff8787", "#7ee2a8", "#f7d87c", "#79c0ff", "#e2c5ff", "#7ee7ee", "#f0f6fc",
 ];
-const FONTS: &str = "'FiraCode Nerd Font Mono', 'Fira Code', 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace";
+const FONTS: &str = "'Fira Code', 'FiraCode Nerd Font Mono', 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace";
+const REGULAR: &[u8] = include_bytes!("../../assets/fonts/FiraCode-Regular.ttf");
+const BOLD: &[u8] = include_bytes!("../../assets/fonts/FiraCode-Bold.ttf");
+
+/// Glyph outlines from the bundled fonts, each defined once and placed with `<use>`.
+struct Glyphs {
+    faces: [Face<'static>; 2],
+    defs: BTreeMap<String, String>,
+}
+
+impl Glyphs {
+    fn new() -> Self {
+        let face = |data| Face::parse(data, 0).expect("the bundled font is valid");
+        Self {
+            faces: [face(REGULAR), face(BOLD)],
+            defs: BTreeMap::new(),
+        }
+    }
+
+    fn scale(face: &Face) -> f64 {
+        FONT / f64::from(face.units_per_em())
+    }
+
+    /// A `<use>` of `symbol` centered in `width` pixels from `x0` on `baseline`, empty for
+    /// a blank glyph, or `None` when the font lacks it.
+    fn place(
+        &mut self,
+        symbol: &str,
+        bold: bool,
+        x0: f64,
+        width: f64,
+        baseline: f64,
+    ) -> Option<String> {
+        let mut chars = symbol.chars();
+        let (Some(c), None) = (chars.next(), chars.next()) else {
+            return None;
+        };
+        let face = &self.faces[usize::from(bold)];
+        let id = face.glyph_index(c)?;
+        let name = format!("{}{}", if bold { 'b' } else { 'r' }, id.0);
+        let d = self.defs.entry(name.clone()).or_insert_with(|| {
+            let mut outline = Outline(String::new());
+            face.outline_glyph(id, &mut outline);
+            outline.0
+        });
+        if d.is_empty() {
+            return Some(String::new());
+        }
+        let advance = f64::from(face.glyph_hor_advance(id).unwrap_or(0)) * Self::scale(face);
+        let x = x0 + (width - advance) / 2.0;
+        Some(format!(
+            r##"<use href="#{name}" x="{x:.2}" y="{baseline:.2}"/>"##
+        ))
+    }
+
+    /// The `<defs>` holding every outline placed so far.
+    fn defs(&self) -> String {
+        let mut out = String::from("<defs>");
+        for (name, d) in self.defs.iter().filter(|(_, d)| !d.is_empty()) {
+            let face = &self.faces[usize::from(name.starts_with('b'))];
+            let scale = Self::scale(face);
+            let _ = write!(
+                out,
+                r#"<path id="{name}" transform="scale({scale} -{scale})" d="{d}"/>"#
+            );
+        }
+        out.push_str("</defs>\n");
+        out
+    }
+}
+
+/// A glyph outline as SVG path data in font units.
+struct Outline(String);
+
+impl OutlineBuilder for Outline {
+    fn move_to(&mut self, x: f32, y: f32) {
+        let _ = write!(self.0, "M{x:.0} {y:.0}");
+    }
+
+    fn line_to(&mut self, x: f32, y: f32) {
+        let _ = write!(self.0, "L{x:.0} {y:.0}");
+    }
+
+    fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) {
+        let _ = write!(self.0, "Q{x1:.0} {y1:.0} {x:.0} {y:.0}");
+    }
+
+    fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
+        let _ = write!(self.0, "C{x1:.0} {y1:.0} {x2:.0} {y2:.0} {x:.0} {y:.0}");
+    }
+
+    fn close(&mut self) {
+        self.0.push('Z');
+    }
+}
 
 #[derive(Clone, PartialEq)]
 struct Look {
@@ -141,6 +238,14 @@ fn shape(symbol: &str, x0: f64, top: f64) -> Option<String> {
                 (cx, cy + 0.12 * h),
             ],
             true,
+        ),
+        "▷" => polygon(
+            &[
+                (x0 + 0.85 * w, cy),
+                (x0 + 0.15 * w, cy - 0.22 * h),
+                (x0 + 0.15 * w, cy + 0.22 * h),
+            ],
+            false,
         ),
         "◁" => polygon(
             &[
@@ -276,6 +381,7 @@ fn escape(text: &str) -> String {
 #[allow(clippy::cast_precision_loss)]
 pub fn document(canvas: &Canvas, title: &str) -> String {
     let rows = rows(canvas);
+    let mut glyphs = Glyphs::new();
     let col = |x: usize| PAD_X + x as f64 * CELL_W;
     let span = |n: usize| n as f64 * CELL_W;
     let width = PAD_X * 2.0 + span(canvas.width());
@@ -290,6 +396,7 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
         out,
         r#"<rect width="100%" height="100%" rx="10" fill="{BG}"/>"#
     );
+    let defs_at = out.len();
     let _ = writeln!(
         out,
         r#"<g font-family="{FONTS}" font-size="{FONT}" text-anchor="middle" xml:space="preserve">"#
@@ -380,7 +487,9 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
                 x += 1;
                 continue;
             }
-            let mut glyphs = String::new();
+            let base = top + CELL_H * 0.75;
+            let mut uses = String::new();
+            let mut missing = String::new();
             while x < cells.len()
                 && cells[x].look == *look
                 && cells[x].symbol != " "
@@ -390,36 +499,53 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
             {
                 let glyph = &cells[x];
                 if !glyph.symbol.is_empty() {
-                    let center = col(x) + span(glyph.width) / 2.0;
-                    let _ = write!(
-                        glyphs,
-                        r#"<tspan x="{center:.1}">{}</tspan>"#,
-                        escape(&glyph.symbol)
-                    );
+                    let width = span(glyph.width);
+                    if let Some(placed) =
+                        glyphs.place(&glyph.symbol, look.bold, col(x), width, base)
+                    {
+                        uses.push_str(&placed);
+                    } else {
+                        let center = col(x) + width / 2.0;
+                        let _ = write!(
+                            missing,
+                            r#"<tspan x="{center:.1}">{}</tspan>"#,
+                            escape(&glyph.symbol)
+                        );
+                    }
                 }
                 x += 1;
             }
-            let bold = if look.bold {
-                r#" font-weight="700""#
-            } else {
-                ""
-            };
-            let base = top + CELL_H * 0.75;
-            let _ = writeln!(
-                out,
-                r#"<text y="{base:.2}" fill="{fg}"{bold}{dim}>{glyphs}</text>"#
-            );
+            if !uses.is_empty() {
+                let _ = writeln!(out, r#"<g fill="{fg}"{dim}>{uses}</g>"#);
+            }
+            if !missing.is_empty() {
+                let bold = if look.bold {
+                    r#" font-weight="700""#
+                } else {
+                    ""
+                };
+                let _ = writeln!(
+                    out,
+                    r#"<text y="{base:.2}" fill="{fg}"{bold}{dim}>{missing}</text>"#
+                );
+            }
         }
     }
     out.push_str("</g></svg>\n");
+    out.insert_str(defs_at, &glyphs.defs());
     out
 }
 
-/// Rasterize an SVG to PNG at `scale` times its size, with the system's fonts.
+/// Rasterize an SVG to PNG at `scale` times its size.
 pub fn png(svg: &str, scale: f32) -> Result<Vec<u8>> {
-    let mut options = usvg::Options::default();
-    options.fontdb_mut().load_system_fonts();
-    let tree = usvg::Tree::from_str(svg, &options).context("could not read the drawing")?;
+    pixmap(svg, scale)?
+        .encode_png()
+        .context("could not encode the drawing")
+}
+
+fn pixmap(svg: &str, scale: f32) -> Result<tiny_skia::Pixmap> {
+    let tree = usvg::Tree::from_str(svg, &usvg::Options::default())
+        .context("could not read the drawing")?;
     let size = tree
         .size()
         .to_int_size()
@@ -432,7 +558,7 @@ pub fn png(svg: &str, scale: f32) -> Result<Vec<u8>> {
         tiny_skia::Transform::from_scale(scale, scale),
         &mut pixmap.as_mut(),
     );
-    pixmap.encode_png().context("could not encode the drawing")
+    Ok(pixmap)
 }
 
 #[cfg(test)]
@@ -449,11 +575,32 @@ mod tests {
     }
 
     #[test]
-    fn text_is_escaped_and_centered_in_its_cell() {
-        let svg = document(&canvas("a<b", Style::new().fg(Color::Red)), "t & u");
+    fn text_is_drawn_as_outlines_defined_once() {
+        let svg = document(&canvas("a<a", Style::new().fg(Color::Red)), "t & u");
         assert!(svg.contains("<title>t &amp; u</title>"));
-        assert!(svg.contains(r##"fill="#ff6b6b""##));
-        assert!(svg.contains(r#"<tspan x="22.2">a</tspan><tspan x="30.6">&lt;</tspan>"#));
+        assert!(!svg.contains("<text"));
+        assert_eq!(svg.matches("<use ").count(), 3);
+        assert_eq!(svg.matches("<path id=").count(), 2);
+        assert!(svg.contains(r##"<g fill="#ff6b6b"><use href="#r"##));
+    }
+
+    #[test]
+    fn bold_text_uses_the_bold_outlines() {
+        let svg = document(&canvas("a", Style::new().add_modifier(Modifier::BOLD)), "t");
+        assert!(svg.contains(r##"<use href="#b"##));
+    }
+
+    #[test]
+    fn glyphs_the_font_lacks_fall_back_to_text() {
+        let svg = document(&canvas("aア", Style::new()), "t");
+        assert_eq!(svg.matches("<use ").count(), 1);
+        assert!(svg.contains(">ア</tspan>"));
+    }
+
+    #[test]
+    fn output_is_deterministic() {
+        let draw = || document(&canvas("zebra ▰ ok", Style::new()), "t");
+        assert_eq!(draw(), draw());
     }
 
     #[test]
@@ -485,7 +632,7 @@ mod tests {
             "t",
         );
         assert!(svg.contains(r##"fill="#58a6ff"/>"##));
-        assert!(svg.contains(&format!(r#" fill="{BG}"><tspan"#)));
+        assert!(svg.contains(&format!(r#"<g fill="{BG}"><use "#)));
     }
 
     #[test]
@@ -500,5 +647,20 @@ mod tests {
     fn rasterizes_to_png() {
         let png = png(&document(&canvas("ok", Style::new()), "t"), 1.0).unwrap();
         assert!(png.starts_with(b"\x89PNG"));
+    }
+
+    #[test]
+    fn text_is_rasterized_without_any_installed_fonts() {
+        let ink = |text: &str| {
+            let svg = document(&canvas(text, Style::new().fg(Color::White)), "t");
+            pixmap(&svg, 1.0)
+                .unwrap()
+                .pixels()
+                .iter()
+                .filter(|p| p.red() > 100)
+                .count()
+        };
+        assert_eq!(ink(" "), 0);
+        assert!(ink("W") > 20);
     }
 }
