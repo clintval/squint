@@ -51,16 +51,24 @@ impl Igv {
 /// Every place a template aligns, padded, with nearby alignments merged: its
 /// primary and supplementary records, and mates known only from mate fields.
 pub fn loci(t: &Template) -> Vec<(String, u64, u64)> {
-    let mut spans: Vec<(String, u64, u64)> = t
-        .records
-        .iter()
-        .filter(|r| r.is_mapped() && r.kind() != Kind::Secondary)
-        .filter_map(|r| Some((r.contig.clone()?, r.pos, r.end())))
-        .chain(
-            t.phantoms
+    loci_of([t])
+}
+
+/// Every place any of the templates aligns, as [`loci`] gives for one.
+pub fn loci_of<'a>(templates: impl IntoIterator<Item = &'a Template>) -> Vec<(String, u64, u64)> {
+    let mut spans: Vec<(String, u64, u64)> = templates
+        .into_iter()
+        .flat_map(|t| {
+            t.records
                 .iter()
-                .map(|p| (p.contig.clone(), p.pos, p.end())),
-        )
+                .filter(|r| r.is_mapped() && r.kind() != Kind::Secondary)
+                .filter_map(|r| Some((r.contig.clone()?, r.pos, r.end())))
+                .chain(
+                    t.phantoms
+                        .iter()
+                        .map(|p| (p.contig.clone(), p.pos, p.end())),
+                )
+        })
         .collect();
     spans.sort();
     let mut out: Vec<(String, u64, u64)> = Vec::new();

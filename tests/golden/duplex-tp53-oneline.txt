@@ -1,4 +1,5 @@
-family                kind      size ▀ A  ▄ B  █ both                    alts   where
+family                kind      size ▀▄▀ A·B·both                        alts   where
+                                                          alts: both strands · one strand · minority
 MI 1133               simplex      1  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   0·0·3  chr17:7,673,990
 MI 1134               simplex      1  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   0·0·4  chr17:7,673,990
 MI 1135               duplex     2·4  ▀▀▀▀▀▀▀▀▀C▀A▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   2·0·3  chr17:7,673,990

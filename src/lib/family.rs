@@ -7,6 +7,7 @@ use std::iter::Peekable;
 
 use anyhow::Result;
 use ratatui_core::style::{Color, Style};
+use unicode_width::UnicodeWidthStr;
 
 use crate::bases::{AtRow, at_section as at_section_rows};
 use crate::canvas::Canvas;
@@ -417,11 +418,31 @@ pub fn header(width: usize) -> Canvas {
         (0, "family"),
         (NAME + 1, "kind"),
         (NAME + 11, "size"),
-        (NAME + 16, "▀ A  ▄ B  █ both"),
+        (NAME + 20, "A·B·both"),
         (NAME + 18 + GLYPH, "alts"),
         (NAME + 25 + GLYPH, "where"),
     ] {
         cv.put(y, x, text, dim(faint()));
+    }
+    let (a, b) = (strand_color(0), strand_color(1));
+    for (i, style) in [fg(a), fg(b), fg(a).bg(b)].into_iter().enumerate() {
+        cv.put(y, NAME + 16 + i, if i == 1 { "▄" } else { "▀" }, style);
+    }
+    let key = [Verdict::BothStrands, Verdict::OneStrand, Verdict::Minority];
+    let words: Vec<&str> = key.iter().map(|v| v.spans().0).collect();
+    let len = "alts: ".len() + words.join(" · ").chars().count();
+    let y = cv.row();
+    let mut x = cv.put(
+        y,
+        (NAME + 18 + GLYPH).min(width.saturating_sub(len)),
+        "alts: ",
+        dim(faint()),
+    );
+    for (i, (verdict, word)) in key.iter().zip(words).enumerate() {
+        if i > 0 {
+            x = cv.put(y, x, " · ", dim(faint()));
+        }
+        x = cv.put(y, x, word, dim(fg(verdict.color())));
     }
     cv
 }
@@ -432,7 +453,7 @@ pub fn line(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
     let parts = Parts::new(members);
     let mut cv = Canvas::new(opts.width);
     let y = cv.row();
-    cv.put(y, 0, &format!("{TAG} {id}"), bold());
+    let name = cv.put(y, 0, &format!("{TAG} {id}"), bold());
     let (kind, style) = parts.kind();
     cv.put(y, NAME + 1, kind, style);
     let counts: Vec<String> = parts
@@ -503,13 +524,15 @@ pub fn line(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         .flatten()
         .min_by_key(|p| (p.contig().to_string(), p.record.pos))
     {
-        let x = cv.put(
-            y,
-            (NAME + 25 + GLYPH).max(x + 1),
-            p.contig(),
-            contig_style(p.contig()),
-        );
-        cv.put(y, x, &format!(":{}", thousands(p.record.pos)), plain());
+        let start = (NAME + 25 + GLYPH).max(x + 1);
+        let x = cv.put(y, start, p.contig(), contig_style(p.contig()));
+        let end = cv.put(y, x, &format!(":{}", thousands(p.record.pos)), plain());
+        let loci = crate::igv::loci_of(members.iter().map(|(_, t)| t));
+        if let Some(igv) = opts.igv.as_ref().filter(|_| !loci.is_empty()) {
+            let url = igv.url_many(&loci);
+            cv.link(y, 0, name - 1, url.clone());
+            cv.link(y, start, end.min(cv.width()) - 1, url);
+        }
     }
     cv
 }
@@ -542,7 +565,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
 
     // Where every strand has a read, what a consensus of the family would call.
     let y = cv.row();
-    cv.put(y, 2, "consensus", bold());
+    cv.put(y, 2, "pseudo", bold());
     let shared: BTreeSet<usize> = depth
         .first()
         .map(|d| {
@@ -745,6 +768,12 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         &vec![(format!("{TAG} {id}"), bold())],
         &summary,
     );
+    if let Some(igv) = &opts.igv {
+        let loci = crate::igv::loci_of(members.iter().map(|(_, t)| t));
+        if !loci.is_empty() {
+            cv.link(top, 3, 2 + TAG.len() + 1 + id.width(), igv.url_many(&loci));
+        }
+    }
     cv
 }
 

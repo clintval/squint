@@ -46,7 +46,7 @@
 <path d="M740.40 63.25H765.60" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
 <path d="M853.80 63.25L853.80 53.80M853.80 63.25L853.80 72.70" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M22.20 82.15L22.20 72.70M22.20 82.15L22.20 91.60" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
-<g fill="#c9d1d9" class="p7"><use href="#b151" x="34.69" y="86.88"/><use href="#b212" x="43.09" y="86.88"/><use href="#b205" x="51.49" y="86.88"/><use href="#b231" x="59.89" y="86.88"/><use href="#b161" x="68.29" y="86.88"/><use href="#b205" x="76.69" y="86.88"/><use href="#b231" x="85.09" y="86.88"/><use href="#b243" x="93.49" y="86.88"/><use href="#b231" x="101.89" y="86.88"/></g>
+<g fill="#c9d1d9" class="p7"><use href="#b224" x="34.69" y="86.88"/><use href="#b231" x="43.09" y="86.88"/><use href="#b161" x="51.49" y="86.88"/><use href="#b243" x="59.89" y="86.88"/><use href="#b157" x="68.29" y="86.88"/><use href="#b212" x="76.69" y="86.88"/></g>
 <path d="M127.20 82.15H312.00" stroke="#4fd18b" class="p8" stroke-width="3" fill="none" opacity="0.55"/>
 <g fill="#58a6ff" class="p9"><use href="#b14" x="311.89" y="86.88"/></g>
 <path d="M320.40 82.15H345.60" stroke="#4fd18b" class="p8" stroke-width="3" fill="none" opacity="0.55"/>
