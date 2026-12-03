@@ -13,9 +13,7 @@ Draw SAM, BAM and CRAM templates in the terminal, at a glance.
 Install with mamba, conda, or run directly with pixi:
 
 ```bash
-pixi exec \
-    -c conda-forge -c bioconda \
-    squint --help
+pixi exec -c conda-forge -c bioconda squint --help
 ```
 
 <details>
