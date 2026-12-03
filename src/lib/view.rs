@@ -934,16 +934,25 @@ struct Detail {
     rate: bool,
 }
 
-/// Where a template's record rows put NM, chosen so it sits just after the longest CIGAR.
+/// Where a template's record rows put NM and the flags, chosen so they sit just after the
+/// longest CIGAR and scores, and no nearer than [`NM_X`] and [`FLAGS_X`] so templates line up too.
 #[derive(Clone, Copy, Debug, Default)]
 struct Columns {
     nm: usize,
+    flags: usize,
 }
 
-/// What drawing a record row found: where its CIGAR and its scores ended, and whether its flags wrapped.
+/// The least column for NM, leaving room for a CIGAR of up to six characters, such as 30M20S.
+const NM_X: usize = 47;
+/// The least column for the flags, after NM and its rate.
+const FLAGS_X: usize = NM_X + 13;
+
+/// What drawing a record row found: where its CIGAR and its scores ended, where its flags
+/// began, and whether they wrapped.
 struct Fit {
     cigar_end: usize,
     scores_end: usize,
+    flags: usize,
     wrapped: bool,
 }
 
@@ -996,12 +1005,21 @@ pub(crate) fn record_rows(cv: &mut Canvas, rows: &[Row], opts: &Options) {
     let trial = |row: &Row, detail: Detail, columns: Columns| {
         record_row(&mut Canvas::new(width), row, width, None, detail, columns)
     };
-    let columns = Columns {
-        nm: rows
+    let nm = rows
+        .iter()
+        .map(|row| trial(row, DETAILS[0], Columns::default()).cigar_end + 3)
+        .max()
+        .unwrap_or(0)
+        .max(NM_X);
+    let columns = |detail: Detail| {
+        let flags = rows
             .iter()
-            .map(|row| trial(row, DETAILS[0], Columns::default()).cigar_end + 3)
-            .max()
-            .unwrap_or(0),
+            .map(|row| trial(row, detail, Columns { nm, flags: 0 }).flags)
+            .max();
+        Columns {
+            nm,
+            flags: flags.unwrap_or(0).max(FLAGS_X),
+        }
     };
     // Novoalign's AS is a penalty, lower being better, so a meter would mislead.
     let penalty = opts.programs.iter().any(|p| p == "novoalign");
@@ -1013,14 +1031,15 @@ pub(crate) fn record_rows(cv: &mut Canvas, rows: &[Row], opts: &Options) {
     let detail = allowed
         .iter()
         .copied()
-        .find(|&d| rows.iter().all(|row| !trial(row, d, columns).wrapped))
+        .find(|&d| rows.iter().all(|row| !trial(row, d, columns(d)).wrapped))
         .or_else(|| {
             allowed.iter().copied().find(|&d| {
                 rows.iter()
-                    .all(|row| trial(row, d, columns).scores_end <= width.saturating_sub(2))
+                    .all(|row| trial(row, d, columns(d)).scores_end <= width.saturating_sub(2))
             })
         })
         .unwrap_or(DETAILS[DETAILS.len() - 1]);
+    let columns = columns(detail);
     let records: Vec<&Record> = rows.iter().map(|row| row.record).collect();
     let igv = opts.igv_for(&records);
     for row in rows {
@@ -1057,10 +1076,12 @@ fn record_row(
     if !r.is_mapped() {
         cv.put(y, ARROW + 1, "·", faint());
         cv.put(y, CONTIG, "unmapped", faint());
-        spans(cv, y, 73, &flag_spans(r));
+        let x = columns.flags.max(FLAGS_X);
+        spans(cv, y, x, &flag_spans(r));
         return Fit {
             cigar_end: 0,
             scores_end: 0,
+            flags: 0,
             wrapped: false,
         };
     }
@@ -1095,7 +1116,8 @@ fn record_row(
         scores_end = spans(cv, y, x, &score_spans(r, score, detail.bar));
         x = (scores_end + 2).max(x + if detail.bar { 21 } else { 15 });
     }
-    x += 2;
+    let x = (x + 2).max(columns.flags);
+    let flags = x;
     let words = flag_spans(r);
     let needed: usize = words.iter().map(|(t, _)| t.width()).sum();
     let wrapped = x + needed > width.saturating_sub(2);
@@ -1104,6 +1126,7 @@ fn record_row(
     Fit {
         cigar_end,
         scores_end,
+        flags,
         wrapped,
     }
 }
