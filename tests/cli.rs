@@ -475,6 +475,36 @@ fn links_load_a_snippet_of_input_igv_cannot_load() {
 }
 
 #[test]
+fn snippets_can_be_turned_off() {
+    let path = data("pair-overlap.sam");
+    let home = tempfile::tempdir().unwrap();
+    let out = squint()
+        .env("HOME", home.path())
+        .env("XDG_CACHE_HOME", home.path().join(".cache"))
+        .env("SQUINT_IGV", "http")
+        .env("SQUINT_SNIPPETS", "off")
+        .args([
+            "--links",
+            "always",
+            "--color",
+            "never",
+            path.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert!(
+        out.contains("\u{1b}]8;;http://localhost:60151/goto?locus=chr7:55191680-"),
+        "{out}"
+    );
+    assert!(!out.contains("load?file="), "{out}");
+    assert!(!home.path().join("Library").exists() && !home.path().join(".cache").exists());
+}
+
+#[test]
 fn links_load_an_indexed_input_itself() {
     let path = data("indexed/reads.bam");
     let home = tempfile::tempdir().unwrap();
