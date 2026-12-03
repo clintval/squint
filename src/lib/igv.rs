@@ -1,22 +1,53 @@
-//! Links that open a locus in IGV desktop through its batch port.
+//! Links that open a locus in IGV desktop.
 //!
 //! IGV listens on port 60151 for commands such as `load` and `goto`. When the
 //! input file is known, a link loads it, without dropping other tracks, and
-//! jumps to the locus; otherwise it only jumps.
+//! jumps to the locus; otherwise it only jumps. When igvlink handles `igv://`
+//! links, the same commands go through it, which starts IGV when it is closed.
 
+use std::env;
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::record::Kind;
 use crate::template::Template;
 
 pub const PORT: u16 = 60151;
 
-/// What a link loads into IGV, if anything.
+/// The environment variable that picks the kind of link: `igvlink` or `http`.
+pub const SCHEME_VAR: &str = "SQUINT_IGV";
+
+/// How a link reaches IGV.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Scheme {
+    /// An `http://localhost` link to IGV's batch port, which needs IGV running.
+    #[default]
+    Http,
+    /// An `igv://` link that igvlink carries out, starting IGV when it is closed.
+    Igvlink,
+}
+
+impl Scheme {
+    /// The scheme set by `SQUINT_IGV`, else igvlink when it handles `igv://` links here.
+    pub fn detect() -> Self {
+        match env::var(SCHEME_VAR)
+            .map(|v| v.to_ascii_lowercase())
+            .as_deref()
+        {
+            Ok("igvlink") => Self::Igvlink,
+            Ok("http") => Self::Http,
+            _ if igvlink_registered() => Self::Igvlink,
+            _ => Self::Http,
+        }
+    }
+}
+
+/// What a link loads into IGV, if anything, and how it reaches IGV.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Igv {
     /// An absolute path or URL to an indexed BAM or CRAM.
     pub file: Option<String>,
+    pub scheme: Scheme,
 }
 
 /// Bases shown either side of an alignment, and the widest gap merged into one locus.
@@ -38,14 +69,61 @@ impl Igv {
                 .collect::<Vec<_>>()
                 .join(" "),
         );
+        let base = match self.scheme {
+            Scheme::Http => format!("http://localhost:{PORT}/"),
+            Scheme::Igvlink => "igv://".to_string(),
+        };
         match &self.file {
-            Some(file) => format!(
-                "http://localhost:{PORT}/load?file={}&locus={locus}&merge=true",
-                encode(file)
-            ),
-            None => format!("http://localhost:{PORT}/goto?locus={locus}"),
+            Some(file) => format!("{base}load?file={}&locus={locus}&merge=true", encode(file)),
+            None => format!("{base}goto?locus={locus}"),
         }
     }
+}
+
+fn home() -> Option<PathBuf> {
+    env::var_os("HOME")
+        .filter(|h| !h.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Whether `igvlink register` made igvlink the handler of `igv://` links for this user.
+#[cfg(target_os = "macos")]
+fn igvlink_registered() -> bool {
+    home().is_some_and(|h| h.join("Applications/igvlink.app").is_dir())
+}
+
+/// Whether `igvlink register` made igvlink the handler of `igv://` links for this user.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn igvlink_registered() -> bool {
+    let config = env::var_os("XDG_CONFIG_HOME")
+        .filter(|c| !c.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| home().map(|h| h.join(".config")));
+    config
+        .and_then(|c| std::fs::read_to_string(c.join("mimeapps.list")).ok())
+        .is_some_and(|text| handles_igv(&text))
+}
+
+#[cfg(not(unix))]
+fn igvlink_registered() -> bool {
+    false
+}
+
+/// Whether a `mimeapps.list` makes igvlink the default handler of `igv://` links.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn handles_igv(mimeapps: &str) -> bool {
+    let mut defaults = false;
+    for line in mimeapps.lines().map(str::trim) {
+        if line.starts_with('[') {
+            defaults = line == "[Default Applications]";
+        } else if defaults
+            && let Some((key, value)) = line.split_once('=')
+            && key.trim() == "x-scheme-handler/igv"
+        {
+            return value.split(';').next().map(str::trim) == Some("igvlink.desktop");
+        }
+    }
+    false
 }
 
 /// Every place a template aligns, padded, with nearby alignments merged: its
@@ -177,6 +255,7 @@ mod tests {
     fn links_load_the_file_then_jump() {
         let igv = Igv {
             file: Some("/data/my reads.bam".into()),
+            ..Igv::default()
         };
         assert_eq!(
             igv.url("chr7", 100, 250),
@@ -186,6 +265,39 @@ mod tests {
             Igv::default().url("chr7", 100, 250),
             "http://localhost:60151/goto?locus=chr7:100-250"
         );
+    }
+
+    #[test]
+    fn igvlink_links_carry_the_same_commands() {
+        let igv = Igv {
+            file: Some("/data/my reads.bam".into()),
+            scheme: Scheme::Igvlink,
+        };
+        assert_eq!(
+            igv.url("chr7", 100, 250),
+            "igv://load?file=/data/my%20reads.bam&locus=chr7:100-250&merge=true"
+        );
+        let igv = Igv {
+            file: None,
+            scheme: Scheme::Igvlink,
+        };
+        assert_eq!(igv.url("chr7", 100, 250), "igv://goto?locus=chr7:100-250");
+    }
+
+    #[test]
+    fn mimeapps_default_decides_the_igv_handler() {
+        let set = "[Default Applications]\ntext/html=firefox.desktop\nx-scheme-handler/igv=igvlink.desktop\n";
+        assert!(handles_igv(set));
+        assert!(handles_igv(
+            "[Default Applications]\nx-scheme-handler/igv=igvlink.desktop;other.desktop;\n"
+        ));
+        assert!(!handles_igv(
+            "[Default Applications]\nx-scheme-handler/igv=other.desktop;igvlink.desktop\n"
+        ));
+        assert!(!handles_igv(
+            "[Added Associations]\nx-scheme-handler/igv=igvlink.desktop\n"
+        ));
+        assert!(!handles_igv(""));
     }
 
     #[test]

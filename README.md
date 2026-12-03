@@ -127,11 +127,16 @@ Options:
           Draw no bases section, overriding an earlier --bases
 
       --links <WHEN>
-          Link each locus to IGV desktop, which must be running with its batch port (60151) on.
+          Link each locus to IGV desktop.
           
           A link loads the input file into IGV, alongside any open tracks, and jumps
           to the locus. For standard input, the file comes from the last
           samtools view in the header; without one, links only jump.
+          
+          When igvlink handles igv:// links here, links are igv:// and start IGV if
+          it is closed; otherwise they need IGV running with its batch port (60151)
+          on. Set SQUINT_IGV=igvlink or SQUINT_IGV=http to choose, such as on a
+          remote server whose links you click on a laptop running igvlink.
           
             auto    when writing to a terminal
             always  even when piped

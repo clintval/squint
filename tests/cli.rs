@@ -444,7 +444,11 @@ fn arrowheads_survive_clips_and_mismatches() {
 #[test]
 fn links_open_the_input_in_igv() {
     let path = data("pair-overlap.sam");
+    let home = tempfile::tempdir().unwrap();
     let out = squint()
+        .env("HOME", home.path())
+        .env("XDG_CONFIG_HOME", home.path().join(".config"))
+        .env_remove("SQUINT_IGV")
         .args([
             "--links",
             "always",
@@ -460,6 +464,60 @@ fn links_open_the_input_in_igv() {
     let out = String::from_utf8(out).unwrap();
     assert!(out.contains("\u{1b}]8;;http://localhost:60151/goto?locus=chr7:55191680-"));
     assert!(out.contains("\u{1b}]8;;\u{1b}\\"));
+}
+
+fn links(home: &Path, var: Option<&str>) -> String {
+    let mut cmd = squint();
+    cmd.env("HOME", home)
+        .env("XDG_CONFIG_HOME", home.join(".config"))
+        .env_remove("SQUINT_IGV");
+    if let Some(var) = var {
+        cmd.env("SQUINT_IGV", var);
+    }
+    let path = data("pair-overlap.sam");
+    let out = cmd
+        .args([
+            "--links",
+            "always",
+            "--color",
+            "never",
+            path.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    String::from_utf8(out).unwrap()
+}
+
+#[test]
+fn links_go_through_igvlink_when_it_handles_igv_links() {
+    let home = tempfile::tempdir().unwrap();
+    if cfg!(target_os = "macos") {
+        fs::create_dir_all(home.path().join("Applications/igvlink.app")).unwrap();
+    } else {
+        let config = home.path().join(".config");
+        fs::create_dir_all(&config).unwrap();
+        fs::write(
+            config.join("mimeapps.list"),
+            "[Default Applications]\nx-scheme-handler/igv=igvlink.desktop\n",
+        )
+        .unwrap();
+    }
+    if cfg!(unix) {
+        assert!(links(home.path(), None).contains("\u{1b}]8;;igv://goto?locus=chr7:55191680-"));
+    }
+    assert!(links(home.path(), Some("http")).contains("\u{1b}]8;;http://localhost:60151/goto?"));
+}
+
+#[test]
+fn squint_igv_picks_igvlink_links_without_igvlink_here() {
+    let home = tempfile::tempdir().unwrap();
+    assert!(
+        links(home.path(), Some("igvlink")).contains("\u{1b}]8;;igv://goto?locus=chr7:55191680-")
+    );
+    assert!(links(home.path(), Some("IGVLINK")).contains("\u{1b}]8;;igv://goto?"));
 }
 
 #[test]
