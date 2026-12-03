@@ -4,7 +4,7 @@ version = "0.3.0"
 authors = ["Clint Valentine <valentine.clint@gmail.com>"]
 edition = "2024"
 rust-version = "1.93"
-license = "MIT"
+license = "MIT AND OFL-1.1"
 readme = "README.md"
 repository = "https://github.com/clintval/squint"
 description = "Draw SAM, BAM and CRAM templates in the terminal, at a glance."
@@ -45,9 +45,10 @@ mimalloc = "0.1"
 noodles = { version = "0.120", features = ["bam", "bgzf", "core", "cram", "fasta", "sam"] }
 noodles-bgzf = { version = "0.53", features = ["libdeflate"] }
 ratatui-core = "0.1"
-resvg = { version = "0.50.0", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
+resvg = { version = "0.50.0", default-features = false }
 serde_json = { version = "1", features = ["preserve_order"] }
 terminal_size = "0.4"
+ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] }
 unicode-width = "0.2"
 
 [dev-dependencies]

@@ -201,6 +201,8 @@ In a terminal that shows images, such as iTerm2, WezTerm, Kitty, Ghostty or VS C
 Use `--svg=markup` to write the SVG to a terminal anyway, and `--svg=inline` to send the image even when piped.
 Inside tmux, inline images need `set -g allow-passthrough on`.
 
+Text is drawn as outlines of [Fira Code](https://github.com/tonsky/FiraCode), which is built into squint, so an image looks the same in every browser and viewer, and squint makes it offline on a machine with no fonts installed.
+
 ## Examples
 
 The examples use public HG002 alignments from Genome in a Bottle:
@@ -320,3 +322,8 @@ read='m84039_230928_213653_s3/187503043/ccs'
 ## Development and Testing
 
 See the [contributing guide](./CONTRIBUTING.md) for more information.
+
+## License
+
+squint is under the [MIT License](LICENSE).
+It bundles Fira Code, under the [SIL Open Font License 1.1](assets/fonts/OFL.txt), to draw text in images.
