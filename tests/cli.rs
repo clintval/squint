@@ -545,6 +545,43 @@ fn snippets_can_be_turned_off() {
 }
 
 #[test]
+fn every_position_links_to_igv() {
+    let path = data("long-chimera.sam");
+    let home = tempfile::tempdir().unwrap();
+    let out = squint()
+        .env("HOME", home.path())
+        .env("SQUINT_IGV", "http")
+        .env("SQUINT_SNIPPETS", "off")
+        .args([
+            "--links",
+            "always",
+            "--color",
+            "never",
+            "-w",
+            "100",
+            path.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    let junction = out
+        .lines()
+        .find(|l| l.contains("inter-chromosomal"))
+        .expect(&out);
+    for (locus, text) in [
+        ("chr1:12018137-12018177", "chr1:12,018,157"),
+        ("chr4:88126007-88126047", "chr4:88,126,027"),
+    ] {
+        let link =
+            format!("\u{1b}]8;;http://localhost:60151/goto?locus={locus}\u{1b}\\{text}\u{1b}]8;;");
+        assert!(junction.contains(&link), "{junction}");
+    }
+}
+
+#[test]
 fn links_load_an_indexed_input_itself() {
     let path = data("indexed/reads.bam");
     let home = tempfile::tempdir().unwrap();

@@ -163,7 +163,7 @@ pub fn run(args: &Args) -> Result<()> {
             if i > 0 && !args.oneline {
                 output.gap(&mut out)?;
             }
-            let canvas = match &item {
+            let mut canvas = match &item {
                 family::Item::Template(t) if args.oneline => oneline::line(t, &opts),
                 family::Item::Template(t) => view::template(t, &opts),
                 family::Item::Family { id, members } if args.oneline => {
@@ -171,6 +171,15 @@ pub fn run(args: &Args) -> Result<()> {
                 }
                 family::Item::Family { id, members } => family::draw(id, members, &opts),
             };
+            if opts.igv.is_some() {
+                let records: Vec<&record::Record> = match &item {
+                    family::Item::Template(t) => t.records.iter().collect(),
+                    family::Item::Family { members, .. } => {
+                        members.iter().flat_map(|(_, t)| &t.records).collect()
+                    }
+                };
+                view::link_positions(&mut canvas, &records, &opts);
+            }
             output.write(&mut out, &canvas)?;
             if args.limit.is_some_and(|limit| i + 1 >= limit) {
                 break;
