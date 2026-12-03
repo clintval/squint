@@ -1,4 +1,4 @@
-//! A growable grid of styled terminal cells, written out as ANSI or plain text.
+//! A growable grid of styled terminal cells, written out as ANSI, plain text or SVG.
 //!
 //! Cells live in a ratatui buffer, which handles wide characters and clipping.
 
@@ -63,6 +63,17 @@ impl Canvas {
         match (u16::try_from(x), u16::try_from(y)) {
             (Ok(x), Ok(y)) => self.buffer.cell((x, y)).map_or(" ", |c| c.symbol()),
             _ => " ",
+        }
+    }
+
+    /// The symbol and style at (`x`, `y`), or a blank cell outside the canvas.
+    pub fn cell(&self, y: usize, x: usize) -> (&str, Style) {
+        match (u16::try_from(x), u16::try_from(y)) {
+            (Ok(x), Ok(y)) => self
+                .buffer
+                .cell((x, y))
+                .map_or((" ", Style::new()), |c| (c.symbol(), c.style())),
+            _ => (" ", Style::new()),
         }
     }
 

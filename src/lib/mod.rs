@@ -9,12 +9,14 @@ pub mod family;
 pub mod frame;
 pub mod glyphs;
 pub mod igv;
+pub mod image;
 pub mod input;
 pub mod layout;
 pub mod mods;
 pub mod oneline;
 pub mod record;
 pub mod region;
+pub mod svg;
 pub mod template;
 pub mod values;
 pub mod view;
@@ -24,6 +26,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 
+use crate::canvas::Canvas;
 use crate::template::{Template, Templates};
 pub use crate::view::TagChoice;
 
@@ -41,6 +44,17 @@ pub enum When {
     Never,
 }
 
+/// How `--svg` writes its drawing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum Svg {
+    /// An inline image in a terminal that can show one, otherwise SVG markup.
+    Auto,
+    /// SVG markup, even in a terminal.
+    Markup,
+    /// An inline image, even when piped.
+    Inline,
+}
+
 pub struct Args {
     pub input: PathBuf,
     pub reference: Option<PathBuf>,
@@ -56,6 +70,8 @@ pub struct Args {
     pub at: Vec<(String, u64)>,
     /// Regions to query on an indexed BAM or CRAM, completing each template from the index.
     pub regions: Vec<String>,
+    /// Draw everything as one SVG instead of text.
+    pub svg: Option<Svg>,
 }
 
 /// Whether to write ANSI colors, honoring `NO_COLOR` in auto mode.
@@ -99,6 +115,7 @@ pub fn run(args: &Args) -> Result<()> {
         bases: args.bases,
         at: args.at.clone(),
         igv: match args.links {
+            _ if args.svg.is_some() => None,
             When::Never => None,
             When::Auto if !io::stdout().is_terminal() => None,
             _ => Some(igv::Igv {
@@ -106,7 +123,10 @@ pub fn run(args: &Args) -> Result<()> {
             }),
         },
     };
-    let color = use_color(args.color);
+    let mut output = match args.svg {
+        Some(_) => Output::Image(Canvas::new(opts.width)),
+        None => Output::Text(use_color(args.color)),
+    };
     let stdout = io::stdout();
     let mut out = io::BufWriter::new(stdout.lock());
     let (templates, families) = family::detect(templates, header.template_coordinate);
@@ -117,12 +137,11 @@ pub fn run(args: &Args) -> Result<()> {
             } else {
                 oneline::header(opts.width)
             };
-            out.write_all(header.render(color).as_bytes())?;
+            output.write(&mut out, &header)?;
         }
-        if args.limit == Some(0) {
-            return Ok(());
-        }
-        let items: Box<dyn Iterator<Item = Result<family::Item>>> = if families {
+        let items: Box<dyn Iterator<Item = Result<family::Item>>> = if args.limit == Some(0) {
+            Box::new(std::iter::empty())
+        } else if families {
             Box::new(family::Families::new(templates))
         } else {
             Box::new(templates.map(|t| t.map(family::Item::Template)))
@@ -130,7 +149,7 @@ pub fn run(args: &Args) -> Result<()> {
         for (i, item) in items.enumerate() {
             let item = item?;
             if i > 0 && !args.oneline {
-                out.write_all(b"\n")?;
+                output.gap(&mut out)?;
             }
             let canvas = match &item {
                 family::Item::Template(t) if args.oneline => oneline::line(t, &opts),
@@ -140,9 +159,20 @@ pub fn run(args: &Args) -> Result<()> {
                 }
                 family::Item::Family { id, members } => family::draw(id, members, &opts),
             };
-            out.write_all(canvas.render(color).as_bytes())?;
+            output.write(&mut out, &canvas)?;
             if args.limit.is_some_and(|limit| i + 1 >= limit) {
                 break;
+            }
+        }
+        if let (Output::Image(drawing), Some(mode)) = (&output, args.svg) {
+            let document = svg::document(drawing, "squint");
+            match protocol(mode) {
+                Some(protocol) => {
+                    let png = svg::png(&document, 2.0)?;
+                    let escape = image::escape(&png, opts.width, protocol, image::in_tmux());
+                    out.write_all(escape.as_bytes())?;
+                }
+                None => out.write_all(document.as_bytes())?,
             }
         }
         out.flush()?;
@@ -156,5 +186,43 @@ pub fn run(args: &Args) -> Result<()> {
             Ok(())
         }
         other => other.context("could not draw the input"),
+    }
+}
+
+/// Where drawings go: straight out as text, or gathered into one image.
+enum Output {
+    Text(bool),
+    Image(Canvas),
+}
+
+impl Output {
+    fn write(&mut self, out: &mut impl Write, canvas: &Canvas) -> io::Result<()> {
+        match self {
+            Output::Text(color) => out.write_all(canvas.render(*color).as_bytes()),
+            Output::Image(drawing) => {
+                drawing.append(canvas);
+                Ok(())
+            }
+        }
+    }
+
+    /// The blank line between two drawings.
+    fn gap(&mut self, out: &mut impl Write) -> io::Result<()> {
+        match self {
+            Output::Text(_) => out.write_all(b"\n"),
+            Output::Image(drawing) => {
+                drawing.row();
+                Ok(())
+            }
+        }
+    }
+}
+
+/// The image protocol to show an SVG drawing with, or `None` to write its markup.
+fn protocol(mode: Svg) -> Option<image::Protocol> {
+    match mode {
+        Svg::Markup => None,
+        Svg::Auto => io::stdout().is_terminal().then(image::detect).flatten(),
+        Svg::Inline => Some(image::detect().unwrap_or(image::Protocol::Iterm)),
     }
 }

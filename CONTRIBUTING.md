@@ -36,7 +36,7 @@ pixi run lint
 
 ## README Images
 
-The README images are squint's own colored output, drawn as SVG.
+The README images are squint's own output, drawn with `squint --svg`.
 After a change to the drawing, redraw them from public Genome in a Bottle data:
 
 ```bash
