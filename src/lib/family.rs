@@ -197,6 +197,15 @@ fn slot(strand: Option<&str>, i: usize) -> usize {
     }
 }
 
+/// How a strand is labeled: fgbio's duplex strands A and B as α and β.
+fn label(strand: &str) -> &str {
+    match strand {
+        "A" => "α",
+        "B" => "β",
+        other => other,
+    }
+}
+
 fn strand_color(i: usize) -> Color {
     [Color::Blue, PURPLE, Color::Cyan, Color::Yellow][i % 4]
 }
@@ -355,7 +364,7 @@ fn alt_row(cv: &mut Canvas, parts: &Parts, alt: &Alt, locus: bool) {
     ) + 2;
     for (i, (strand, (n, depth))) in parts.strands.iter().zip(&alt.counts).enumerate() {
         if let Some(s) = strand {
-            x = cv.put(y, x, s, bold().fg(strand_color(parts.slots[i]))) + 1;
+            x = cv.put(y, x, label(s), bold().fg(strand_color(parts.slots[i]))) + 1;
         }
         let text = format!("{n}/{depth}");
         x = cv.put(y, x, &text, if *n > 0 { plain() } else { faint() }) + 2;
@@ -418,7 +427,7 @@ pub fn header(width: usize) -> Canvas {
         (0, "family"),
         (NAME + 1, "kind"),
         (NAME + 11, "size"),
-        (NAME + 21, "A·B·both"),
+        (NAME + 21, "α·β·both"),
         (NAME + 18 + GLYPH, "alts"),
         (NAME + 25 + GLYPH, "where"),
     ] {
@@ -614,7 +623,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         }
         let y = cv.row();
         if let Some(s) = strand {
-            cv.put(y, 2, s, bold().fg(color));
+            cv.put(y, 2, label(s), bold().fg(color));
         }
         cv.put(y, 4, "depth", dim(faint()));
         let max = depth[i].values().copied().max().unwrap_or(0);
@@ -703,7 +712,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
             let heading = (k == 0).then(|| {
                 let mut spans: Spans = vec![(format!("{:>2} ", n + 1), bold())];
                 if let Some(s) = strand {
-                    spans.push((format!("{s} "), bold().fg(color)));
+                    spans.push((format!("{} ", label(s)), bold().fg(color)));
                 }
                 spans.push((t.name.clone(), faint()));
                 spans
@@ -752,7 +761,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         .map(|s| {
             let n = members.iter().filter(|(m, _)| m == s).count();
             match s {
-                Some(s) => format!("{s} {n}"),
+                Some(s) => format!("{} {n}", label(s)),
                 None => format!("{n} templates"),
             }
         })
