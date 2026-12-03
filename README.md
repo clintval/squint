@@ -200,6 +200,7 @@ Use `--svg=markup` to write the SVG to a terminal anyway, and `--svg=inline` to 
 Inside tmux, inline images need `set -g allow-passthrough on`.
 
 Text is drawn as outlines of [Fira Code](https://github.com/tonsky/FiraCode), which is built into squint, so an image looks the same in every browser and viewer, and squint makes it offline on a machine with no fonts installed.
+Each image follows the viewer's color scheme, light or dark, and keeps the dark theme in viewers that ignore it.
 
 ## Examples
 
