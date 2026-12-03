@@ -4,9 +4,10 @@
 //! clips stand out. No reference is needed: where a read matches, its base is
 //! the reference base.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::hash::BuildHasher;
 
-use ratatui_core::style::Color;
+use ratatui_core::style::{Color, Style};
 
 use crate::canvas::Canvas;
 use crate::frame::{divider, rule};
@@ -165,7 +166,14 @@ fn stretches(records: &[&Record]) -> Vec<(String, u64, u64)> {
 
 /// An axis under labels: a tick at every tenth base, labeled where the labels fit,
 /// the first in full and the rest as offsets from it.
-fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: &[u64]) {
+fn ruler(
+    cv: &mut Canvas,
+    contig: &str,
+    (lo, hi): (u64, u64),
+    first: bool,
+    len: Option<u64>,
+    at: &[u64],
+) {
     let (labels, axis) = (cv.row(), cv.row());
     if first {
         cv.put(labels, 2, contig, bold());
@@ -193,6 +201,15 @@ fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: &[u64
             anchor.get_or_insert(pos);
         }
     }
+    let end = X1 + span - 1;
+    if lo == 1 {
+        cv.put(axis, X0, &" ".repeat(X1 - X0), Style::default());
+        cv.put(axis, X1, "└", faint());
+    }
+    if len == Some(hi) {
+        cv.put(axis, end + 1, &" ".repeat(2), Style::default());
+        cv.put(axis, end, "┘", faint());
+    }
     for pos in at.iter().filter(|p| (lo..=hi).contains(p)) {
         let x = X1 + usize::try_from(pos - lo).unwrap_or(0);
         cv.put(axis, x, "▼", bold().fg(Color::Yellow));
@@ -201,7 +218,13 @@ fn ruler(cv: &mut Canvas, contig: &str, lo: u64, hi: u64, first: bool, at: &[u64
 
 /// The bases section of a template: every primary and supplementary alignment, base
 /// by base, with each `at` position marked.
-pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: &[(String, u64)]) {
+pub fn section<S: BuildHasher>(
+    cv: &mut Canvas,
+    t: &Template,
+    color: Color,
+    at: &[(String, u64)],
+    lengths: &HashMap<String, u64, S>,
+) {
     let records: Vec<&Record> = t
         .records
         .iter()
@@ -215,6 +238,8 @@ pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: &[(String, u64)]
     let cols = cv.width().saturating_sub(X1 + 4).max(10) as u64;
     divider(cv, "bases");
     for (contig, lo, hi) in stretches(&records) {
+        let len = lengths.get(&contig).copied();
+        let hi = len.map_or(hi, |n| hi.min(n.max(lo)));
         let mut start = lo;
         while start <= hi {
             let end = (start + cols - 1).min(hi);
@@ -223,7 +248,7 @@ pub fn section(cv: &mut Canvas, t: &Template, color: Color, at: &[(String, u64)]
                 .filter(|(c, _)| *c == contig)
                 .map(|(_, pos)| *pos)
                 .collect();
-            ruler(cv, &contig, start, end, start == lo, &marks);
+            ruler(cv, &contig, (start, end), start == lo, len, &marks);
             for l in lanes.iter().filter(|l| {
                 l.record.contig.as_deref() == Some(contig.as_str())
                     && l.cells.range(start..=end).next().is_some()

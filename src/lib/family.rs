@@ -578,7 +578,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
     let mut cv = Canvas::new(width);
     let top = cv.row();
     let (label_row, axis_row) = (cv.row(), cv.row());
-    axis(&mut cv, &panels, label_row, axis_row);
+    axis(&mut cv, &panels, &opts.lengths, label_row, axis_row);
     cv.put(label_row, right, "MAPQ", faint());
 
     // Where every strand has a read, what a consensus of the family would call.

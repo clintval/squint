@@ -123,23 +123,32 @@ fn ruler(cv: &mut Canvas, len: usize, w: usize) {
         tick_step(len as f64 / w as f64, 9)
     };
     let step = usize::try_from(step).unwrap_or(10).max(1);
-    let mut q = 0;
-    let mut free = X0;
-    while q <= len {
-        let c = X0 + (q.saturating_sub(1) * cols / len.max(1)).min(cols - 1);
-        cv.put(ticks, c, "┴", faint());
-        let text = if q == 0 {
+    let label = |q: usize| {
+        if q <= 1 {
             "1".to_string()
         } else if len <= w {
             q.to_string()
         } else {
             compact(q as u64)
-        };
+        }
+    };
+    let last = label(len);
+    let last_start = (X0 + cols).saturating_sub(last.width()).max(X0);
+    let mut q = 0;
+    let mut free = X0;
+    while q <= len {
+        let c = X0 + (q.saturating_sub(1) * cols / len.max(1)).min(cols - 1);
+        cv.put(ticks, c, if q == 0 { "└" } else { "┴" }, faint());
+        let text = label(q);
         let start = c.saturating_sub(text.width() / 2).max(X0);
-        if start >= free {
+        if start >= free && start + text.width() < last_start {
             free = cv.put(labels, start, &text, faint()) + 1;
         }
         q += step;
+    }
+    cv.put(ticks, X0 + cols - 1, "┘", faint());
+    if last_start >= free {
+        cv.put(labels, last_start, &last, faint());
     }
 }
 
