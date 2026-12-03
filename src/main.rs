@@ -4,7 +4,7 @@ use std::process;
 
 use anyhow::Error;
 use clap::builder::styling::{AnsiColor, Effects, Style, Styles};
-use clap::{CommandFactory, FromArgMatches, Parser};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use env_logger::Env;
 use log::error;
 use mimalloc::MiMalloc;
@@ -84,12 +84,16 @@ pub(crate) const CARGO_STYLING: Styles = Styles::styled()
     version,
     color = clap::ColorChoice::Always,
     rename_all = "kebab-case",
+    args_conflicts_with_subcommands = true,
     verbatim_doc_comment
 )]
 #[clap(styles = CARGO_STYLING)]
 // Each switch is its own flag on the command line.
 #[allow(clippy::struct_excessive_bools)]
 struct Cli {
+    #[command(subcommand)]
+    command: Option<Commands>,
+
     /// SAM, BAM or CRAM, or `-` for standard input. The format is detected.
     #[arg(value_name = "INPUT", default_value = "-", verbatim_doc_comment)]
     input: PathBuf,
@@ -229,6 +233,56 @@ struct Cli {
     /// For zsh: squint --completions zsh > ~/.zfunc/_squint
     #[arg(long, value_name = "SHELL", value_enum, verbatim_doc_comment)]
     completions: Option<clap_complete::Shell>,
+}
+
+#[derive(Debug, Subcommand)]
+enum Commands {
+    /// Redraw the squint images in a markdown file by running the commands beside them.
+    ///
+    /// An HTML comment marks what runs. Above a bash block, <!-- squint --> runs
+    /// the block as setup. Above an image, it draws the image with the bash block
+    /// before it, or with a command of its own: <!-- squint: squint 'in.bam' -->.
+    ///
+    /// Marked blocks run in order in one shell, in a scratch directory, with squint
+    /// drawing SVG and README_DIR set to the markdown file's directory. Images are
+    /// written only when every command succeeds, and only when they change.
+    #[command(verbatim_doc_comment)]
+    #[allow(clippy::doc_markdown)]
+    Readme {
+        /// The markdown file, such as README.md.
+        #[arg(value_name = "MARKDOWN")]
+        markdown: PathBuf,
+
+        /// Only compare the images, and fail when any is out of date.
+        #[arg(long)]
+        check: bool,
+
+        /// Width of each image in columns.
+        #[arg(short = 'w', long, value_name = "COLUMNS", default_value_t = 100)]
+        width: usize,
+    },
+}
+
+fn readme(markdown: &std::path::Path, width: usize, check: bool) -> Result<(), Error> {
+    let outcomes = squint::readme::redraw(markdown, width, check)?;
+    let mut stale = 0;
+    for (image, outcome) in &outcomes {
+        let verdict = match outcome {
+            squint::readme::Outcome::Unchanged => "unchanged",
+            squint::readme::Outcome::Updated => "updated",
+            squint::readme::Outcome::Stale => {
+                stale += 1;
+                "out of date"
+            }
+        };
+        println!("{verdict:>11}  {}", image.display());
+    }
+    anyhow::ensure!(
+        stale == 0,
+        "{stale} of {} images are out of date",
+        outcomes.len()
+    );
+    Ok(())
 }
 
 fn locus(text: &str) -> Result<(String, u64), String> {
@@ -452,6 +506,21 @@ fn main() -> Result<(), Error> {
     if let Some(shell) = cli.completions {
         clap_complete::generate(shell, &mut Cli::command(), "squint", &mut std::io::stdout());
         process::exit(0);
+    }
+
+    if let Some(Commands::Readme {
+        markdown,
+        check,
+        width,
+    }) = &cli.command
+    {
+        match readme(markdown, *width, *check) {
+            Ok(()) => process::exit(0),
+            Err(e) => {
+                error!("{e:#}");
+                process::exit(1);
+            }
+        }
     }
 
     let args = Args {

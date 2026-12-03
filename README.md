@@ -59,6 +59,13 @@ EXAMPLES
   squint --tags=CB,RX 'unmapped.bam'
 
 Usage: squint [OPTIONS] [INPUT] [REGION]...
+       squint <COMMAND>
+
+Commands:
+  readme
+          Redraw the squint images in a markdown file by running the commands beside them.
+  help
+          Print this message or the help of the given subcommand(s)
 
 Arguments:
   [INPUT]
@@ -201,10 +208,33 @@ Inside tmux, inline images need `set -g allow-passthrough on`.
 
 Text is drawn as outlines of [Fira Code](https://github.com/tonsky/FiraCode), which is built into squint, so an image looks the same in every browser and viewer, and squint makes it offline on a machine with no fonts installed.
 
+### Images in Your README
+
+Mark an image with an HTML comment, and `squint readme` redraws it by running the bash block above it:
+
+````markdown
+```bash
+squint --oneline -n 8 'in.bam'
+```
+
+<!-- squint -->
+<img src="img/oneline.svg" width="100%" alt="Eight templates, one per line.">
+````
+
+```bash
+squint readme 'README.md'
+```
+
+A mark above a bash block runs it as setup, such as setting variables or fetching data, and `<!-- squint: COMMAND -->` draws an image with a command of its own.
+Marked blocks run in order in one shell in a scratch directory, with `$README_DIR` set to the markdown file's directory.
+Images change only when every command succeeds, and `--check` fails when any image is out of date, for continuous integration.
+This README draws its own images this way.
+
 ## Examples
 
 The examples use public HG002 alignments from Genome in a Bottle:
 
+<!-- squint -->
 ```bash
 GIAB='https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son'
 ILLUMINA="$GIAB/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/HG002.GRCh38.60x.1.bam"
@@ -220,6 +250,7 @@ samtools view -b "$ILLUMINA" 'chr7:55200000-55202000' | samtools sort -n -o 'egf
 samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:2:2115:3366:92529' | squint
 ```
 
+<!-- squint -->
 <img src=".github/img/egfr-pair.svg" width="100%" alt="An Illumina read pair in EGFR on a shared chr7 axis, R1 forward and R2 reverse, overlapping by 110 bp, with a mismatch both mates share, two more in R2 and quality strips under each read.">
 
 The bracket over the reads marks where R1 and R2 overlap.
@@ -234,6 +265,7 @@ Add `--bases` to draw every read base by base below the overview, wrapped to the
 samtools view -h 'egfr.bam' | grep -e '^@' -e 'HISEQ1:18:H8VC6ADXX:2:2115:3366:92529' | squint --bases --at 'chr7:55,201,000'
 ```
 
+<!-- squint -->
 <img src=".github/img/egfr-bases.svg" width="100%" alt="The EGFR read pair with a bases section: each read's bases at their reference positions, matching bases dim, the shared A and R2's two other mismatches in color, and a quality strip under each read, wrapped into three blocks.">
 
 Matching bases are dim, so mismatches stand out; deletions are red, insertions are spelled out above the read and soft clips are lowercase.
@@ -246,6 +278,7 @@ Scan many templates at once with `--oneline`, where upper half blocks are R1 and
 squint --oneline -n 8 'egfr.bam'
 ```
 
+<!-- squint -->
 <img src=".github/img/oneline.svg" width="100%" alt="Eight read pairs, one per line, with R1 as upper half blocks and R2 as lower half blocks joined by a line, each with its MAPQ and locus.">
 
 A mate outside the fetched region is drawn faint, from the mate fields of the record that is present.
@@ -259,6 +292,7 @@ read='m84039_230928_213653_s3/134873676/ccs'
 { samtools view -h "$HIFI" 'chr7:54954629-54954630'; samtools view "$HIFI" 'chrX:64405403-64405404'; } | grep -e '^@' -e "$read" | squint --tags
 ```
 
+<!-- squint -->
 <img src=".github/img/split.svg" width="100%" alt="A PacBio HiFi read on a broken axis, aligned to chr7 and then chrX, with a junction bracket, 5mC strips, a read axis, the junction between its two parts and every tag of both records, grouped.">
 
 The read axis places each alignment where it falls along the read, in the order it was sequenced.
@@ -277,6 +311,7 @@ samtools view -h "$HIFI" 'chr7:55019000-55019100' \
     | squint --tags=MM,np,rq,HP,PS
 ```
 
+<!-- squint -->
 <img src=".github/img/hifi-5mc.svg" width="100%" alt="A 30 kb HiFi read on chr7 with quality, divergence and 5mC strips, then its MM, ML, pass, accuracy and phasing tags in groups.">
 
 ### A Duplex UMI Family
@@ -287,6 +322,7 @@ Reads grouped by UMI with fgbio `GroupReadsByUmi` are drawn one molecule at a ti
 squint 'grouped.bam'
 ```
 
+<!-- squint: squint "$README_DIR/tests/data/duplex-tp53.sam" -->
 <img src=".github/img/duplex-family.svg" width="100%" alt="One duplex molecule over TP53: a consensus row, then strand A and strand B, each with its depth, reads and base qualities, three variants that both strands carry marked in green, a change that only strand A carries masked as N in the consensus, and a table of each mismatch with its read counts per strand.">
 
 The consensus row keeps what both strands agree on and masks one-strand changes as N.
@@ -299,6 +335,7 @@ With `--oneline`, each family takes one line with its size per strand and its mi
 squint --oneline 'grouped.bam'
 ```
 
+<!-- squint: squint --oneline "$README_DIR/tests/data/duplex-tp53-families.sam" -->
 <img src=".github/img/duplex-oneline.svg" width="100%" alt="Sixteen UMI families over TP53, one per line, each with its kind, its size per strand, strand A as upper half blocks and strand B as lower half blocks, the variants it backs as colored letters, and its mismatches counted by verdict.">
 
 
@@ -315,6 +352,7 @@ read='m84039_230928_213653_s3/187503043/ccs'
 } | grep -e '^@' -e "$read" | squint
 ```
 
+<!-- squint -->
 <img src=".github/img/jumps.svg" width="100%" alt="A PacBio HiFi read on an axis broken into chr7, chr8 and chr1 panels, with junction brackets, 5mC strips, a read axis placing each part along the read and the two junctions between them.">
 
 ## Development and Testing

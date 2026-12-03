@@ -524,3 +524,79 @@ fn a_malformed_record_is_an_error() {
         .failure()
         .stderr(predicates::str::contains("11 tab-separated columns"));
 }
+
+fn readme(dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
+    squint()
+        .arg("readme")
+        .args(args)
+        .arg(dir.join("README.md"))
+        .assert()
+}
+
+#[test]
+fn readme_redraws_marked_images_from_the_commands_beside_them() {
+    let dir = TempDir::new().unwrap();
+    fs::copy(data("pair-overlap.sam"), dir.path().join("in.sam")).unwrap();
+    let markdown = "\
+<!-- squint -->
+```bash
+cp \"$README_DIR/in.sam\" copy.sam
+```
+
+```bash
+squint copy.sam
+```
+
+<!-- squint -->
+<img src=\"img/pair.svg\" alt=\"A pair\">
+
+<!-- squint: squint --oneline \"$README_DIR/in.sam\" -->
+![One line](img/line.svg)
+";
+    fs::write(dir.path().join("README.md"), markdown).unwrap();
+    let out = readme(dir.path(), &[])
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(
+        String::from_utf8(out).unwrap(),
+        "    updated  img/pair.svg\n    updated  img/line.svg\n"
+    );
+    let pair = fs::read_to_string(dir.path().join("img/pair.svg")).unwrap();
+    assert!(pair.starts_with("<svg "));
+    let out = readme(dir.path(), &["--check"])
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert!(
+        String::from_utf8(out)
+            .unwrap()
+            .contains("unchanged  img/line.svg")
+    );
+    fs::write(dir.path().join("img/line.svg"), "old").unwrap();
+    readme(dir.path(), &["--check"])
+        .failure()
+        .stdout(predicates::str::contains("out of date  img/line.svg"));
+    assert_eq!(
+        fs::read_to_string(dir.path().join("img/line.svg")).unwrap(),
+        "old"
+    );
+}
+
+#[test]
+fn readme_changes_no_image_when_a_command_fails() {
+    let dir = TempDir::new().unwrap();
+    let markdown = "\
+<!-- squint: squint \"$README_DIR/in.sam\" -->
+<img src=\"a.svg\">
+
+<!-- squint: false -->
+<img src=\"b.svg\">
+";
+    fs::copy(data("pair-overlap.sam"), dir.path().join("in.sam")).unwrap();
+    fs::write(dir.path().join("README.md"), markdown).unwrap();
+    readme(dir.path(), &[]).failure();
+    assert!(!dir.path().join("a.svg").exists());
+}

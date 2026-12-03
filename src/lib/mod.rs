@@ -14,6 +14,7 @@ pub mod input;
 pub mod layout;
 pub mod mods;
 pub mod oneline;
+pub mod readme;
 pub mod record;
 pub mod region;
 pub mod svg;
