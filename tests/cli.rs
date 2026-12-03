@@ -309,6 +309,55 @@ fn limit_stops_early() {
 }
 
 #[test]
+fn svg_gathers_every_template_into_one_document_when_piped() {
+    let mut input = String::new();
+    for name in ["pair-overlap", "lone-mate"] {
+        input.push_str(&fs::read_to_string(data(&format!("{name}.sam"))).unwrap());
+    }
+    let out = squint()
+        .args(["--svg", "-"])
+        .write_stdin(input)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert!(out.starts_with("<svg "));
+    assert!(out.ends_with("</svg>\n"));
+    assert_eq!(out.matches("<svg ").count(), 1);
+    assert!(!out.contains('\u{1b}'));
+    let single = draw(&["--svg", data("pair-overlap.sam").to_str().unwrap()]);
+    assert!(out.len() > single.len() + 1000);
+}
+
+#[rstest]
+#[case(&[], "\u{1b}]1337;File=inline=1;")]
+#[case(&[("KITTY_WINDOW_ID", "1")], "\u{1b}_Gf=100,a=T,")]
+fn svg_inline_writes_an_image_escape(#[case] env: &[(&str, &str)], #[case] start: &str) {
+    let path = data("pair-overlap.sam");
+    let mut cmd = squint();
+    for var in [
+        "TERM",
+        "TERM_PROGRAM",
+        "LC_TERMINAL",
+        "KITTY_WINDOW_ID",
+        "TMUX",
+    ] {
+        cmd.env_remove(var);
+    }
+    let out = cmd
+        .envs(env.iter().copied())
+        .args(["--svg=inline", path.to_str().unwrap()])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert!(String::from_utf8(out).unwrap().starts_with(start));
+}
+
+#[test]
 fn templates_are_separated_by_a_blank_line() {
     let mut input = String::new();
     for name in ["pair-overlap", "lone-mate"] {

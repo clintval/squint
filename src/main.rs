@@ -8,7 +8,7 @@ use clap::{CommandFactory, FromArgMatches, Parser};
 use env_logger::Env;
 use log::error;
 use mimalloc::MiMalloc;
-use squint::{Args, TagChoice, When, run};
+use squint::{Args, Svg, TagChoice, When, run};
 
 #[global_allocator]
 static GLOBAL: MiMalloc = MiMalloc;
@@ -147,6 +147,29 @@ struct Cli {
         verbatim_doc_comment
     )]
     color: When,
+
+    /// Draw everything as one SVG image, styled like a terminal window.
+    ///
+    /// In a terminal that shows images, such as iTerm2, WezTerm, Kitty, Ghostty
+    /// or VS Code, the image appears inline; redirect to save the SVG markup.
+    ///
+    ///   auto    inline in such a terminal, markup otherwise
+    ///   markup  SVG markup, even in a terminal
+    ///   inline  an inline image, even when piped
+    ///
+    /// For example: squint --svg 'in.bam' > 'in.svg'
+    #[arg(
+        long,
+        value_enum,
+        value_name = "MODE",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "auto",
+        hide_possible_values = true,
+        verbatim_doc_comment
+    )]
+    #[allow(clippy::doc_markdown)]
+    svg: Option<Svg>,
 
     /// Draw each read base by base below the overview, wrapped to the width.
     ///
@@ -411,7 +434,7 @@ fn decorate_help(cmd: clap::Command, color: bool) -> clap::Command {
 fn main() -> Result<(), Error> {
     let color = std::env::var_os("NO_COLOR").is_none();
 
-    let env = Env::default().default_filter_or("info");
+    let env = Env::default().default_filter_or("info,usvg=error");
     let write_style = if color {
         env_logger::WriteStyle::Auto
     } else {
@@ -449,6 +472,7 @@ fn main() -> Result<(), Error> {
         bases: cli.bases && !cli.no_bases,
         at: cli.at,
         regions: cli.region.into_iter().chain(cli.regions).collect(),
+        svg: cli.svg,
     };
 
     match run(&args) {

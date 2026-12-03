@@ -103,6 +103,18 @@ Options:
           [default: auto]
           [possible values: auto, always, never]
 
+      --svg[=<MODE>]
+          Draw everything as one SVG image, styled like a terminal window.
+          
+          In a terminal that shows images, such as iTerm2, WezTerm, Kitty, Ghostty
+          or VS Code, the image appears inline; redirect to save the SVG markup.
+          
+            auto    inline in such a terminal, markup otherwise
+            markup  SVG markup, even in a terminal
+            inline  an inline image, even when piped
+          
+          For example: squint --svg 'in.bam' > 'in.svg'
+
       --bases
           Draw each read base by base below the overview, wrapped to the width.
           
@@ -175,6 +187,19 @@ squint --reference 'ref.fa' 'in.cram' 'chr7:55,201,000'
 ```
 
 Install completions for your shell with `squint --completions zsh`, or bash, fish, elvish or powershell.
+
+## Drawings as Images
+
+Add `--svg` to any command and squint draws its output as one SVG image, styled like a terminal window.
+Redirect it to a file to put a drawing in a README, a pull request or a paper:
+
+```bash
+squint --svg 'in.bam' 'chr7:55,201,000' > 'egfr.svg'
+```
+
+In a terminal that shows images, such as iTerm2, WezTerm, Kitty, Ghostty or VS Code, the same command previews the image inline, much like `imgcat`.
+Use `--svg=markup` to write the SVG to a terminal anyway, and `--svg=inline` to send the image even when piped.
+Inside tmux, inline images need `set -g allow-passthrough on`.
 
 ## Examples
 
