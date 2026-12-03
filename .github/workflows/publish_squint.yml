@@ -61,6 +61,9 @@ jobs:
       checks: write  # for the Coveralls step in the called workflow
       contents: read  # to check out the repository in the called workflow
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] GitHub does not document $/ for reusable workflows
+    with:
+      # Branch CI tests macOS on every push; a release waits on Linux alone.
+      skip_macos: true
 
   make-changelog:
     name: make-changelog
