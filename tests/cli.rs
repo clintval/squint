@@ -787,3 +787,33 @@ fn a_file_where_a_region_goes_is_explained() {
             second.display()
         )));
 }
+
+#[test]
+fn rulers_end_in_corners_at_a_contigs_first_base() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("start.sam");
+    let (seq, qual) = ("ACGT".repeat(10), "I".repeat(40));
+    fs::write(
+        &path,
+        format!("@SQ\tSN:chrM\tLN:16569\nr1\t0\tchrM\t1\t60\t40M\t*\t0\t0\t{seq}\t{qual}\n"),
+    )
+    .unwrap();
+    let out = squint()
+        .args(["--color", "never", "--width", "90", "--bases"])
+        .arg(&path)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    let axes: Vec<&str> = out.lines().filter(|l| l.contains('┴')).collect();
+    assert_eq!(axes.len(), 2, "{out}");
+    for axis in axes {
+        let corner = axis.find('└').expect(axis);
+        assert!(
+            axis[..corner].trim_start_matches('│').trim().is_empty(),
+            "{axis}"
+        );
+    }
+}

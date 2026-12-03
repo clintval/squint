@@ -168,14 +168,15 @@
 <g fill="#6e7681" class="p2"><use href="#r64" x="790.69" y="200.28"/><use href="#r1" x="799.09" y="200.28"/><use href="#r83" x="807.49" y="200.28"/><use href="#r85" x="815.89" y="200.28"/></g>
 <path d="M853.80 195.55L853.80 186.10M853.80 195.55L853.80 205.00" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M22.20 214.45L22.20 205.00M22.20 214.45L22.20 223.90" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
-<path d="M114.60 214.45L110.40 214.45M114.60 214.45L118.80 214.45M114.60 214.45L114.60 205.00" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
+<path d="M114.60 214.45L118.80 214.45M114.60 214.45L114.60 205.00" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M118.80 214.45H236.40" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
 <path d="M240.60 214.45L236.40 214.45M240.60 214.45L244.80 214.45M240.60 214.45L240.60 205.00" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M244.80 214.45H370.80" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
 <path d="M375.00 214.45L370.80 214.45M375.00 214.45L379.20 214.45M375.00 214.45L375.00 205.00" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M379.20 214.45H496.80" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
 <path d="M501.00 214.45L496.80 214.45M501.00 214.45L505.20 214.45M501.00 214.45L501.00 205.00" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
-<path d="M505.20 214.45H589.20" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
+<path d="M505.20 214.45H580.80" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
+<path d="M585.00 214.45L580.80 214.45M585.00 214.45L585.00 205.00" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M853.80 214.45L853.80 205.00M853.80 214.45L853.80 223.90" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M22.20 233.35L22.20 223.90M22.20 233.35L22.20 242.80" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <g fill="#c9d1d9" class="p3"><use href="#b224" x="34.69" y="238.08"/><use href="#b227" x="43.09" y="238.08"/><use href="#b180" x="51.49" y="238.08"/><use href="#b204" x="59.89" y="238.08"/></g>

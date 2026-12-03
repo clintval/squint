@@ -127,7 +127,7 @@ fn ruler(cv: &mut Canvas, len: usize, w: usize) {
     let mut free = X0;
     while q <= len {
         let c = X0 + (q.saturating_sub(1) * cols / len.max(1)).min(cols - 1);
-        cv.put(ticks, c, "┴", faint());
+        cv.put(ticks, c, if q == 0 { "└" } else { "┴" }, faint());
         let text = if q == 0 {
             "1".to_string()
         } else if len <= w {
@@ -141,6 +141,7 @@ fn ruler(cv: &mut Canvas, len: usize, w: usize) {
         }
         q += step;
     }
+    cv.put(ticks, X0 + cols - 1, "┘", faint());
 }
 
 fn mod_strips(cv: &mut Canvas, r: &Record, w: usize, opts: &Options) {

@@ -176,7 +176,7 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
     let top = cv.row();
     drawing(&mut cv, t, &placed, &panels, opts);
     if opts.bases {
-        crate::bases::section(&mut cv, t, color, &opts.at);
+        crate::bases::section(&mut cv, t, color, &opts.at, &opts.lengths);
     }
     for at in &opts.at {
         crate::bases::at_rows(&mut cv, t, at, color);
@@ -230,7 +230,7 @@ fn drawing(cv: &mut Canvas, t: &Template, placed: &[Placed], panels: &[Panel], o
     let orientation = t.orientation();
     let color = orientation_color(orientation);
     let (label_row, axis_row) = (cv.row(), cv.row());
-    axis(cv, panels, label_row, axis_row);
+    axis(cv, panels, &opts.lengths, label_row, axis_row);
     cv.put(label_row, width - 2 - RIGHT + 1, "MAPQ", faint());
     let off_axis = placed.iter().filter(|p| p.panel(panels).is_none()).count();
     if off_axis > 0 {
@@ -363,7 +363,32 @@ pub fn summary(t: &Template, orientation: Orientation) -> Spans {
     out
 }
 
-pub(crate) fn axis(cv: &mut Canvas, panels: &[Panel], label_row: usize, axis_row: usize) {
+/// Corners mark a contig's first base and, when its length is known, its last.
+fn contig_ends(
+    cv: &mut Canvas,
+    row: usize,
+    x0: usize,
+    x1: usize,
+    first: Option<usize>,
+    last: Option<usize>,
+) {
+    if let Some(c) = first {
+        cv.put(row, x0, &" ".repeat(c - x0), Style::default());
+        cv.put(row, c, "└", faint());
+    }
+    if let Some(c) = last {
+        cv.put(row, c + 1, &" ".repeat(x1 - c), Style::default());
+        cv.put(row, c, "┘", faint());
+    }
+}
+
+pub(crate) fn axis(
+    cv: &mut Canvas,
+    panels: &[Panel],
+    lengths: &HashMap<String, u64>,
+    label_row: usize,
+    axis_row: usize,
+) {
     let gray = faint();
     for (i, p) in panels.iter().enumerate() {
         let (chip, chip_style) = contig_chip(&p.contig);
@@ -403,6 +428,15 @@ pub(crate) fn axis(cv: &mut Canvas, panels: &[Panel], label_row: usize, axis_row
             }
             tick += step;
         }
+        let len = lengths.get(&p.contig).and_then(|&n| i64::try_from(n).ok());
+        contig_ends(
+            cv,
+            axis_row,
+            p.x0,
+            p.x1,
+            (p.lo <= 1).then(|| p.col(1)),
+            len.filter(|&n| p.hi >= n).map(|n| p.col(n)),
+        );
         if let Some(next) = panels.get(i + 1) {
             let bx = p.x1 + 2;
             cv.put(axis_row, bx, "╱╱", gray);
@@ -1293,7 +1327,7 @@ pub fn read_axis_rows(t: &Template, width: usize) -> Canvas {
     let mut q = 0;
     while q <= length {
         let c = col(q);
-        cv.put(axis_row, c, "┴", faint());
+        cv.put(axis_row, c, if q == 0 { "└" } else { "┴" }, faint());
         let text = if q == 0 { "0".to_string() } else { compact(q) };
         cv.put(
             label_row,
@@ -1303,6 +1337,7 @@ pub fn read_axis_rows(t: &Template, width: usize) -> Canvas {
         );
         q += u64::try_from(step).unwrap_or(1);
     }
+    cv.put(axis_row, col(length), "┘", faint());
     cv.put(label_row, width - right + 1, "aligned to", faint());
     cv.put(label_row, width - 8, "MAPQ", faint());
     let palette = [Color::Blue, Color::Magenta, Color::Cyan, Color::Yellow];

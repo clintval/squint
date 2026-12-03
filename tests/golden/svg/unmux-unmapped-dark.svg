@@ -26,7 +26,7 @@
 <g fill="#6e7681" class="p2"><use href="#r1012" x="664.69" y="49.08"/><use href="#r1005" x="673.09" y="49.08"/></g>
 <path d="M853.80 44.35L853.80 34.90M853.80 44.35L853.80 53.80" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M22.20 63.25L22.20 53.80M22.20 63.25L22.20 72.70" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
-<path d="M97.80 63.25L93.60 63.25M97.80 63.25L102.00 63.25M97.80 63.25L97.80 53.80" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
+<path d="M97.80 63.25L102.00 63.25M97.80 63.25L97.80 53.80" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M102.00 63.25H169.20" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
 <path d="M173.40 63.25L169.20 63.25M173.40 63.25L177.60 63.25M173.40 63.25L173.40 53.80" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M177.60 63.25H253.20" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
@@ -41,7 +41,8 @@
 <path d="M593.40 63.25L589.20 63.25M593.40 63.25L597.60 63.25M593.40 63.25L593.40 53.80" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M597.60 63.25H673.20" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
 <path d="M677.40 63.25L673.20 63.25M677.40 63.25L681.60 63.25M677.40 63.25L677.40 53.80" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
-<path d="M681.60 63.25H715.20" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
+<path d="M681.60 63.25H706.80" stroke="#6e7681" class="p1" stroke-width="1" fill="none"/>
+<path d="M711.00 63.25L706.80 63.25M711.00 63.25L711.00 53.80" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M853.80 63.25L853.80 53.80M853.80 63.25L853.80 72.70" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M22.20 82.15L22.20 72.70M22.20 82.15L22.20 91.60" stroke="#6e7681" class="p1" stroke-width="1" stroke-linecap="square" fill="none"/>
 <g fill="#c9d1d9" class="p3"><use href="#b90" x="34.69" y="86.88"/><use href="#b24" x="43.09" y="86.88"/><use href="#b85" x="51.49" y="86.88"/></g>
