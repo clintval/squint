@@ -580,6 +580,10 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         .enumerate()
     {
         let color = strand_color(parts.slots[i]);
+        if i > 0 {
+            let y = cv.row();
+            cv.put(y, 2, &"┈".repeat(width - 4), dim(faint()));
+        }
         let y = cv.row();
         if let Some(s) = strand {
             cv.put(y, 2, s, bold().fg(color));
