@@ -189,7 +189,8 @@ fn family_names_and_places_link_to_igv() {
         line.starts_with(prefix) && Path::new(file).exists(),
         "{line}"
     );
-    let link = format!("{prefix}{file}&name=MI%207&locus=chr7:980-1169&merge=true\u{1b}\\");
+    let link =
+        format!("{prefix}{file}&name=MI%207&genome=hg38&locus=chr7:980-1169&merge=true\u{1b}\\");
     assert!(line.contains(&format!("{link}MI 7")), "{line}");
     assert!(line.contains(&format!("{link}chr7:1,000")), "{line}");
 }
@@ -722,9 +723,9 @@ fn regions_fetch_each_template_whole_from_the_index() {
         "-w",
         "120",
         &bam,
-        "chrA:100-120",
+        "chrM:100-120",
         "--region",
-        "chrA:200-210",
+        "chrM:200-210",
     ]);
     let far = out.lines().find(|l| l.starts_with("far")).unwrap();
     assert!(
@@ -733,7 +734,7 @@ fn regions_fetch_each_template_whole_from_the_index() {
     );
     let split = out.lines().find(|l| l.starts_with("split")).unwrap();
     assert!(
-        split.contains("●●●") && split.contains("chrB:300"),
+        split.contains("●●●") && split.contains("chrM:9,000"),
         "{split}"
     );
     assert!(!out.contains("orphan"));
@@ -741,7 +742,7 @@ fn regions_fetch_each_template_whole_from_the_index() {
 
 #[test]
 fn regions_find_a_placed_unmapped_mate() {
-    let out = draw(&["-w", "100", &indexed("reads.bam"), "chrA:250-255"]);
+    let out = draw(&["-w", "100", &indexed("reads.bam"), "chrM:250-255"]);
     assert!(out.contains("R2      · unmapped"), "{out}");
 }
 
@@ -751,14 +752,14 @@ fn crams_are_read_whole_and_by_region_with_a_reference() {
     let whole = draw(&["--oneline", "-r", &fasta, &cram]);
     // Sorted by position, a whole-file stream meets each mate on its own.
     assert_eq!(whole.lines().count(), 8, "{whole}");
-    let region = draw(&["-r", &fasta, &cram, "chrA:200-210"]);
-    assert!(region.contains("R1 sup ─▶ chrB:300"), "{region}");
+    let region = draw(&["-r", &fasta, &cram, "chrM:200-210"]);
+    assert!(region.contains("R1 sup ─▶ chrM:9,000"), "{region}");
 }
 
 #[test]
 fn regions_need_an_indexed_file() {
     squint()
-        .args(["-", "chrA:1-10"])
+        .args(["-", "chrM:1-10"])
         .write_stdin("")
         .assert()
         .failure()
