@@ -234,6 +234,16 @@ fn is_alignments(token: &str) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("bam") || e.eq_ignore_ascii_case("cram"))
 }
 
+/// Whether a local BAM or CRAM has the index IGV needs beside it.
+fn indexed(path: &Path) -> bool {
+    let beside = |suffix: &str| {
+        let mut name = path.as_os_str().to_owned();
+        name.push(suffix);
+        Path::new(&name).exists()
+    };
+    beside(".bai") || beside(".csi") || beside(".crai") || path.with_extension("bai").exists()
+}
+
 fn is_url(token: &str) -> bool {
     ["http://", "https://", "ftp://", "s3://", "gs://"]
         .iter()
@@ -252,6 +262,7 @@ pub fn source(input: &Path, header: &[String]) -> Option<String> {
         return is_alignments(&name)
             .then(|| input.canonicalize().ok())
             .flatten()
+            .filter(|p| indexed(p))
             .map(|p| p.to_string_lossy().into_owned());
     }
     let command = header
@@ -286,6 +297,7 @@ pub fn source(input: &Path, header: &[String]) -> Option<String> {
         return Path::new(token)
             .canonicalize()
             .ok()
+            .filter(|p| indexed(p))
             .map(|p| p.to_string_lossy().into_owned());
     }
     None
@@ -293,6 +305,8 @@ pub fn source(input: &Path, header: &[String]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     #[test]
@@ -397,6 +411,16 @@ mod tests {
             "[Added Associations]\nx-scheme-handler/igv=igvlink.desktop\n"
         ));
         assert!(!handles_igv(""));
+    }
+
+    #[test]
+    fn only_indexed_local_files_are_loaded() {
+        let dir = tempfile::tempdir().unwrap();
+        let bam = dir.path().join("a.bam");
+        fs::write(&bam, "").unwrap();
+        assert_eq!(source(&bam, &[]), None);
+        fs::write(dir.path().join("a.bai"), "").unwrap();
+        assert!(source(&bam, &[]).is_some());
     }
 
     #[test]

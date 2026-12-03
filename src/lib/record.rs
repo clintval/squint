@@ -4,6 +4,7 @@
 //! input format, including headerless SAM, ends up in this one model.
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 use anyhow::{Context, Result, bail};
 
@@ -287,6 +288,45 @@ impl Record {
             qual,
             fields,
         })
+    }
+
+    /// The record as one SAM text line, without its newline.
+    pub fn to_sam(&self) -> String {
+        let star = |text: String| {
+            if text.is_empty() {
+                "*".to_string()
+            } else {
+                text
+            }
+        };
+        let mut cigar = String::new();
+        for (n, op) in &self.cigar {
+            let _ = write!(cigar, "{n}{}", op.symbol());
+        }
+        let mate = match (&self.mate_contig, &self.contig) {
+            (Some(m), Some(c)) if m == c => "=".to_string(),
+            (Some(m), _) => m.clone(),
+            (None, _) => "*".to_string(),
+        };
+        let qual: String = self.qual.iter().map(|q| char::from(q + 33)).collect();
+        let mut line = [
+            self.name.clone(),
+            self.flag.to_string(),
+            self.contig.clone().unwrap_or_else(|| "*".into()),
+            self.pos.to_string(),
+            self.mapq.to_string(),
+            star(cigar),
+            mate,
+            self.mate_pos.to_string(),
+            self.tlen.to_string(),
+            star(String::from_utf8_lossy(&self.seq).into_owned()),
+            star(qual),
+        ]
+        .join("\t");
+        for f in &self.fields {
+            let _ = write!(line, "\t{}:{}:{}", f.tag, f.kind, f.value);
+        }
+        line
     }
 
     pub fn has(&self, bit: u16) -> bool {
