@@ -16,7 +16,7 @@ const FONT: f64 = 14.0;
 const CELL_W: f64 = FONT * 0.6;
 const CELL_H: f64 = FONT * 1.35;
 const PAD_X: f64 = 18.0;
-const PAD_TOP: f64 = 44.0;
+const PAD_TOP: f64 = 16.0;
 const PAD_BOTTOM: f64 = 16.0;
 const DIM: &str = r#" opacity="0.55""#;
 
@@ -150,6 +150,15 @@ fn shape(symbol: &str, x0: f64, top: f64) -> Option<String> {
             ],
             false,
         ),
+        "✓" => format!(
+            r#"<path d="M{:.2} {:.2}L{:.2} {:.2}L{:.2} {:.2}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>"#,
+            x0 + 0.12 * w,
+            cy,
+            x0 + 0.4 * w,
+            cy + 0.2 * h,
+            x0 + 0.9 * w,
+            cy - 0.26 * h
+        ),
         "⋯" => {
             let mut dots = String::new();
             for f in [0.2, 0.5, 0.8] {
@@ -281,8 +290,6 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
         out,
         r#"<rect width="100%" height="100%" rx="10" fill="{BG}"/>"#
     );
-    out.push_str(r##"<circle cx="20" cy="18" r="6" fill="#ff5f57"/><circle cx="40" cy="18" r="6" fill="#febc2e"/><circle cx="60" cy="18" r="6" fill="#28c840"/>"##);
-    out.push('\n');
     let _ = writeln!(
         out,
         r#"<g font-family="{FONTS}" font-size="{FONT}" text-anchor="middle" xml:space="preserve">"#
@@ -462,7 +469,7 @@ mod tests {
             &canvas("────", Style::new().add_modifier(Modifier::DIM)),
             "t",
         );
-        assert!(svg.contains(r#"<path d="M18.00 53.45H51.60""#));
+        assert!(svg.contains(r#"<path d="M18.00 25.45H51.60""#));
         assert!(svg.contains(DIM));
     }
 
@@ -483,9 +490,9 @@ mod tests {
 
     #[test]
     fn glyphs_fonts_often_lack_become_shapes() {
-        let svg = document(&canvas("▰▱◔⋯", Style::new().fg(Color::Green)), "t");
+        let svg = document(&canvas("▰▱◔⋯✓", Style::new().fg(Color::Green)), "t");
         assert!(!svg.contains("<tspan"));
-        assert_eq!(svg.matches(r##"<g color="#4fd18b">"##).count(), 4);
+        assert_eq!(svg.matches(r##"<g color="#4fd18b">"##).count(), 5);
         assert_eq!(svg.matches("<polygon").count(), 2);
     }
 
