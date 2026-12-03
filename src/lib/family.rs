@@ -530,7 +530,8 @@ pub fn line(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         let x = cv.put(y, start, p.contig(), contig_style(p.contig()));
         let end = cv.put(y, x, &format!(":{}", thousands(p.record.pos)), plain());
         let loci = crate::igv::loci_of(members.iter().map(|(_, t)| t));
-        if let Some(igv) = opts.igv.as_ref().filter(|_| !loci.is_empty()) {
+        let records: Vec<&Record> = members.iter().flat_map(|(_, t)| &t.records).collect();
+        if let Some(igv) = opts.igv_for(&records).filter(|_| !loci.is_empty()) {
             let url = igv.url_many(&loci);
             cv.link(y, 0, name - 1, url.clone());
             cv.link(y, start, end.min(cv.width()) - 1, url);
@@ -770,7 +771,8 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
         &vec![(format!("{TAG} {id}"), bold())],
         &summary,
     );
-    if let Some(igv) = &opts.igv {
+    let records: Vec<&Record> = members.iter().flat_map(|(_, t)| &t.records).collect();
+    if let Some(igv) = opts.igv_for(&records) {
         let loci = crate::igv::loci_of(members.iter().map(|(_, t)| t));
         if !loci.is_empty() {
             cv.link(top, 3, 2 + TAG.len() + 1 + id.width(), igv.url_many(&loci));

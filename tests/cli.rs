@@ -166,7 +166,8 @@ fn family_names_and_places_link_to_igv() {
     let out = squint()
         .env("HOME", home.path())
         .env("XDG_CONFIG_HOME", home.path().join(".config"))
-        .env_remove("SQUINT_IGV")
+        .env("XDG_CACHE_HOME", home.path().join(".cache"))
+        .env("SQUINT_IGV", "http")
         .args([
             "--links",
             "always",
@@ -181,9 +182,16 @@ fn family_names_and_places_link_to_igv() {
         .stdout
         .clone();
     let out = String::from_utf8(out).unwrap();
-    let link = "\u{1b}]8;;http://localhost:60151/goto?locus=chr7:980-1169\u{1b}\\";
-    assert!(out.contains(&format!("{link}MI 7")), "{out}");
-    assert!(out.contains(&format!("{link}chr7:1,000")), "{out}");
+    let line = out.lines().find(|l| l.contains("MI 7")).expect(&out);
+    let prefix = "\u{1b}]8;;http://localhost:60151/load?file=";
+    let file = &line[prefix.len()..line.find("&locus=").unwrap()];
+    assert!(
+        line.starts_with(prefix) && Path::new(file).exists(),
+        "{line}"
+    );
+    let link = format!("{prefix}{file}&locus=chr7:980-1169&merge=true\u{1b}\\");
+    assert!(line.contains(&format!("{link}MI 7")), "{line}");
+    assert!(line.contains(&format!("{link}chr7:1,000")), "{line}");
 }
 
 #[test]
