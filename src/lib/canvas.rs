@@ -59,6 +59,47 @@ impl Canvas {
         }
     }
 
+    /// Every `contig:1,234,567` in the drawing that is not linked yet and whose contig `known`
+    /// accepts, as (row, first column, last column, contig, position).
+    pub fn positions(
+        &self,
+        known: impl Fn(&str) -> bool,
+    ) -> Vec<(usize, usize, usize, String, u64)> {
+        let is_contig = |c: char| c.is_ascii_alphanumeric() || "_.-".contains(c);
+        let mut out = Vec::new();
+        for y in 0..self.height() {
+            let row: Vec<char> = (0..self.width())
+                .map(|x| self.symbol(y, x).chars().next().unwrap_or(' '))
+                .collect();
+            for colon in (1..row.len()).filter(|&x| row[x] == ':') {
+                let start = (0..colon).rev().take_while(|&x| is_contig(row[x])).last();
+                let digits = row[colon + 1..]
+                    .iter()
+                    .take_while(|c| c.is_ascii_digit() || **c == ',')
+                    .count();
+                let (Some(start), true) =
+                    (start, row.get(colon + 1).is_some_and(char::is_ascii_digit))
+                else {
+                    continue;
+                };
+                let mut end = colon + digits;
+                while row[end] == ',' {
+                    end -= 1;
+                }
+                let contig: String = row[start..colon].iter().collect();
+                let number: String = row[colon + 1..=end].iter().filter(|c| **c != ',').collect();
+                let linked = self
+                    .links
+                    .iter()
+                    .any(|(ly, x0, x1, _)| *ly == y && *x0 <= end && start <= *x1);
+                if let (Ok(pos), false, true) = (number.parse(), linked, known(&contig)) {
+                    out.push((y, start, end, contig, pos));
+                }
+            }
+        }
+        out
+    }
+
     pub fn symbol(&self, y: usize, x: usize) -> &str {
         match (u16::try_from(x), u16::try_from(y)) {
             (Ok(x), Ok(y)) => self.buffer.cell((x, y)).map_or(" ", |c| c.symbol()),
@@ -208,6 +249,30 @@ fn color_code(color: Color, background: bool) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn finds_unlinked_positions_of_known_contigs() {
+        use ratatui_core::style::Style;
+        let mut cv = super::Canvas::new(60);
+        let y = cv.row();
+        cv.put(
+            y,
+            0,
+            "read 12,190  chr1:12,018,157 → chr4:88,126,027, R1:5",
+            Style::default(),
+        );
+        let y = cv.row();
+        cv.put(y, 2, "chr7:1,070  T>G  nope:12", Style::default());
+        cv.link(y, 2, 11, "x".into());
+        let found = cv.positions(|c| c.starts_with("chr"));
+        assert_eq!(
+            found,
+            [
+                (0, 13, 27, "chr1".into(), 12_018_157),
+                (0, 31, 45, "chr4".into(), 88_126_027)
+            ]
+        );
+    }
+
     use super::*;
 
     #[test]

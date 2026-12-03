@@ -940,6 +940,23 @@ pub(crate) struct Row<'a> {
     pub rule: bool,
 }
 
+/// Link every position still unlinked in a drawing, such as junctions, tag values and the
+/// read axis, to IGV, loading `records` when IGV cannot load the input.
+pub fn link_positions(cv: &mut Canvas, records: &[&Record], opts: &Options) {
+    let Some(igv) = opts.igv_for(records) else {
+        return;
+    };
+    let known = |c: &str| opts.lengths.is_empty() || opts.lengths.contains_key(c);
+    for (y, x0, x1, contig, pos) in cv.positions(known) {
+        cv.link(
+            y,
+            x0,
+            x1,
+            igv.url(&contig, pos.saturating_sub(20).max(1), pos + 20),
+        );
+    }
+}
+
 /// Record rows that share NM and AS columns and one level of detail.
 pub(crate) fn record_rows(cv: &mut Canvas, rows: &[Row], opts: &Options) {
     let width = cv.width();
