@@ -133,7 +133,8 @@ Options:
           to the locus. For standard input, the file comes from the last
           samtools view in the header. When IGV cannot load the input, such as
           SAM text, a pipe or a BAM without an index, a link loads a small indexed
-          BAM of just the records it opens, kept a day in the user's cache. When the
+          BAM of just the records it opens, kept a day in the user's cache; set
+          SQUINT_SNIPPETS=off to write none, so such links only jump. When the
           header's chr1 length or @SQ AS value matches hg38, hg19, hg18, mm39 or
           mm10, links also switch IGV to that genome unless it is already open.
           

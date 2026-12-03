@@ -17,6 +17,9 @@ use noodles::{bam, csi, sam};
 
 use crate::record::Record;
 
+/// The environment variable that turns snippets off with `off`, `0`, `false` or `no`.
+pub const VAR: &str = "SQUINT_SNIPPETS";
+
 /// Snippets untouched for longer are removed when squint starts.
 const MAX_AGE: Duration = Duration::from_hours(24);
 /// The most the snippet folder holds before its oldest files are removed.
@@ -29,8 +32,12 @@ pub struct Snippets {
 }
 
 impl Snippets {
-    /// Snippets with the input's header, in the user's cache folder, after pruning it.
+    /// Snippets with the input's header, in the user's cache folder, after pruning it,
+    /// unless `SQUINT_SNIPPETS` turns them off.
     pub fn new(header: &str) -> Option<Self> {
+        if !enabled(env::var(VAR).ok().as_deref()) {
+            return None;
+        }
         Self::in_dir(cache_dir()?.join("igv"), header)
     }
 
@@ -91,6 +98,12 @@ impl Snippets {
             }
         }
     }
+}
+
+fn enabled(value: Option<&str>) -> bool {
+    !value.is_some_and(|v| {
+        ["off", "0", "false", "no"].contains(&v.trim().to_ascii_lowercase().as_str())
+    })
 }
 
 fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
@@ -238,6 +251,16 @@ mod tests {
              b\t0\tchr2\t100\t60\t4M\t*\t0\t0\tACGT\tIIII\tNM:i:0\n"
         );
         assert!(snippets.bam(&refs[2..]).is_none());
+    }
+
+    #[test]
+    fn snippets_are_on_unless_turned_off() {
+        assert!(enabled(None));
+        assert!(enabled(Some("on")));
+        assert!(enabled(Some("1")));
+        for off in ["off", "OFF", "0", "false", "No"] {
+            assert!(!enabled(Some(off)), "{off}");
+        }
     }
 
     #[test]
