@@ -16,7 +16,7 @@ use crate::glyphs::{
     PURPLE, base_style, bold, chip, compact, contig_chip, contig_style, dim, faint, fg, human_bp,
     mapq_pie, mapq_style, orientation_color, plain, qual_stats, qual_style, spark, thousands,
 };
-use crate::igv::Igv;
+use crate::igv::{self, Igv};
 use crate::layout::{BREAK, Panel, Placed, SV_MIN, panels, tick_step};
 use crate::record::{Kind, Mate, Op, Record, flags};
 use crate::snippet::Snippets;
@@ -56,16 +56,15 @@ pub struct Options {
 }
 
 impl Options {
-    /// The links for `records`, loading a snippet of them when IGV cannot load the input.
+    /// The links for `records`, loading a small BAM of them beside any input IGV can load.
     pub fn igv_for(&self, records: &[&Record]) -> Option<Cow<'_, Igv>> {
         let igv = self.igv.as_ref()?;
-        let path = match (&igv.file, &self.snippets) {
-            (None, Some(snippets)) => snippets.bam(records),
-            _ => None,
-        };
-        Some(match path {
+        Some(match self.snippets.as_ref().and_then(|s| s.bam(records)) {
             Some(path) => Cow::Owned(Igv {
-                file: Some(path.to_string_lossy().into_owned()),
+                snippet: Some((
+                    path.to_string_lossy().into_owned(),
+                    igv::track_name(records),
+                )),
                 ..igv.clone()
             }),
             None => Cow::Borrowed(igv),

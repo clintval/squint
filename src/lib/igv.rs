@@ -11,7 +11,7 @@ use std::fmt::Write as _;
 use std::hash::BuildHasher;
 use std::path::{Path, PathBuf};
 
-use crate::record::Kind;
+use crate::record::{Kind, Record};
 use crate::template::Template;
 
 pub const PORT: u16 = 60151;
@@ -52,6 +52,8 @@ pub struct Igv {
     /// The IGV genome the reads align to, such as hg38.
     pub genome: Option<String>,
     pub scheme: Scheme,
+    /// A small BAM of the linked reads, loaded beside `file`, and its track name.
+    pub snippet: Option<(String, String)>,
 }
 
 /// Bases shown either side of an alignment, and the widest gap merged into one locus.
@@ -83,16 +85,52 @@ impl Igv {
             .as_ref()
             .map(|g| format!("genome={}&", encode(g)))
             .unwrap_or_default();
+        let tracks: Vec<(&str, &str)> = self
+            .file
+            .iter()
+            .map(|file| (file.as_str(), basename(file)))
+            .chain(self.snippet.iter().map(|(f, n)| (f.as_str(), n.as_str())))
+            .collect();
+        // IGV splits files and names on commas, pairing them in order.
+        let list = |parts: Vec<&str>| {
+            parts
+                .iter()
+                .map(|p| encode(&p.replace(',', "_")))
+                .collect::<Vec<_>>()
+                .join(",")
+        };
         match (&self.file, &self.genome, self.scheme) {
-            (Some(file), _, _) => format!(
-                "{base}load?file={}&{genome}locus={locus}&merge=true",
-                encode(file)
+            _ if !tracks.is_empty() => format!(
+                "{base}load?file={}&name={}&{genome}locus={locus}&merge=true",
+                list(tracks.iter().map(|t| t.0).collect()),
+                list(tracks.iter().map(|t| t.1).collect())
             ),
             // Only igvlink goes to a locus after a load without a file; the batch port ignores it.
             (None, Some(_), Scheme::Igvlink) => format!("{base}load?{genome}locus={locus}"),
             _ => format!("{base}goto?locus={locus}"),
         }
     }
+}
+
+/// The last part of a path or URL, ignoring any query.
+fn basename(file: &str) -> &str {
+    let file = file.split(['?', '#']).next().unwrap_or(file);
+    file.trim_end_matches('/')
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(file)
+}
+
+/// The track name for `records`: their shared read name, else their molecule.
+pub fn track_name(records: &[&Record]) -> String {
+    let first = records.first().map_or("", |r| r.name.as_str());
+    if records.iter().all(|r| r.name == first) {
+        return first.to_string();
+    }
+    records.iter().find_map(|r| r.field("MI")).map_or_else(
+        || first.to_string(),
+        |f| format!("MI {}", crate::family::molecule(&f.value).0),
+    )
 }
 
 /// IGV genomes by the length of their first chromosome, and by assembly names.
@@ -325,7 +363,7 @@ mod tests {
         };
         assert_eq!(
             igv.url("chr7", 100, 250),
-            "http://localhost:60151/load?file=/data/my%20reads.bam&locus=chr7:100-250&merge=true"
+            "http://localhost:60151/load?file=/data/my%20reads.bam&name=my%20reads.bam&locus=chr7:100-250&merge=true"
         );
         assert_eq!(
             Igv::default().url("chr7", 100, 250),
@@ -339,15 +377,17 @@ mod tests {
             file: Some("/data/my reads.bam".into()),
             genome: None,
             scheme: Scheme::Igvlink,
+            snippet: None,
         };
         assert_eq!(
             igv.url("chr7", 100, 250),
-            "igv://load?file=/data/my%20reads.bam&locus=chr7:100-250&merge=true"
+            "igv://load?file=/data/my%20reads.bam&name=my%20reads.bam&locus=chr7:100-250&merge=true"
         );
         let igv = Igv {
             file: None,
             genome: None,
             scheme: Scheme::Igvlink,
+            snippet: None,
         };
         assert_eq!(igv.url("chr7", 100, 250), "igv://goto?locus=chr7:100-250");
     }
@@ -358,10 +398,11 @@ mod tests {
             file: Some("/data/a.bam".into()),
             genome: Some("hg38".into()),
             scheme: Scheme::Http,
+            snippet: None,
         };
         assert_eq!(
             igv.url("chr7", 100, 250),
-            "http://localhost:60151/load?file=/data/a.bam&genome=hg38&locus=chr7:100-250&merge=true"
+            "http://localhost:60151/load?file=/data/a.bam&name=a.bam&genome=hg38&locus=chr7:100-250&merge=true"
         );
         igv.file = None;
         assert_eq!(
@@ -373,6 +414,41 @@ mod tests {
             igv.url("chr7", 100, 250),
             "igv://load?genome=hg38&locus=chr7:100-250"
         );
+    }
+
+    #[test]
+    fn links_load_a_named_snippet_beside_the_input() {
+        let mut igv = Igv {
+            file: Some("https://host/a,b.bam?x=1".into()),
+            snippet: Some(("/cache/1f.bam".into(), "MI 7".into())),
+            ..Igv::default()
+        };
+        assert_eq!(
+            igv.url("chr7", 100, 250),
+            "http://localhost:60151/load?file=https://host/a_b.bam%3Fx%3D1,/cache/1f.bam\
+             &name=a_b.bam,MI%207&locus=chr7:100-250&merge=true"
+        );
+        igv.file = None;
+        assert_eq!(
+            igv.url("chr7", 100, 250),
+            "http://localhost:60151/load?file=/cache/1f.bam&name=MI%207&locus=chr7:100-250&merge=true"
+        );
+    }
+
+    #[test]
+    fn tracks_take_the_read_name_or_the_molecule() {
+        let record = |name: &str, mi: &str| {
+            Record::parse(&format!(
+                "{name}\t0\tchr1\t100\t60\t4M\t*\t0\t0\tACGT\tIIII{mi}"
+            ))
+            .unwrap()
+        };
+        let (a, b) = (record("a", ""), record("a", ""));
+        assert_eq!(track_name(&[&a, &b]), "a");
+        let (a, b) = (record("a", "\tMI:Z:7/A"), record("b", "\tMI:Z:7/B"));
+        assert_eq!(track_name(&[&a, &b]), "MI 7");
+        let b = record("b", "");
+        assert_eq!(track_name(&[&record("a", ""), &b]), "a");
     }
 
     #[test]

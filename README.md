@@ -46,8 +46,8 @@ Unmapped templates are drawn as cards of bases, qualities and tags. Long
 chimeric reads gain a read axis that places each alignment along the read.
 
 Reads grouped by UMI, with the MI tag fgbio writes, are drawn a source
-molecule at a time: each duplex strand with its depth, a quick consensus of what
-the family supports, and every mismatch marked as carried by both strands, one
+molecule at a time: each duplex strand with its depth, the consensus the
+family supports, and every mismatch marked as carried by both strands, one
 strand or a minority of reads.
 
 EXAMPLES
@@ -131,10 +131,10 @@ Options:
           
           A link loads the input file into IGV, alongside any open tracks, and jumps
           to the locus. For standard input, the file comes from the last
-          samtools view in the header. When IGV cannot load the input, such as
-          SAM text, a pipe or a BAM without an index, a link loads a small indexed
-          BAM of just the records it opens, kept a day in the user's cache; set
-          SQUINT_SNIPPETS=off to write none, so such links only jump. When the
+          samtools view in the header; IGV cannot load SAM text, a pipe or a BAM
+          without an index. Links also load a small indexed BAM of just the records
+          they open, as a track with their read name or MI, kept a day in the
+          user's cache; set SQUINT_SNIPPETS=off to write none. When the
           header's chr1 length or @SQ AS value matches hg38, hg19, hg18, mm39, mm10
           or rn6, links also switch IGV to that genome unless it is already open.
           

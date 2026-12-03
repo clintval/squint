@@ -46,8 +46,14 @@ pub enum Item {
 
 /// The family a template belongs to and its strand: `7/A` is family 7, strand A.
 fn key(t: &Template, tag: &str) -> Option<(String, Option<String>)> {
-    let value = &t.records.iter().find_map(|r| r.field(tag))?.value;
-    Some(match value.rsplit_once('/') {
+    Some(molecule(
+        &t.records.iter().find_map(|r| r.field(tag))?.value,
+    ))
+}
+
+/// A molecule's ID and its duplex strand, from an MI value such as `7/A`.
+pub(crate) fn molecule(value: &str) -> (String, Option<String>) {
+    match value.rsplit_once('/') {
         Some((id, strand))
             if !id.is_empty()
                 && !strand.is_empty()
@@ -55,8 +61,8 @@ fn key(t: &Template, tag: &str) -> Option<(String, Option<String>)> {
         {
             (id.to_string(), Some(strand.to_string()))
         }
-        _ => (value.clone(), None),
-    })
+        _ => (value.to_string(), None),
+    }
 }
 
 type Stream = Box<dyn Iterator<Item = Result<Template>>>;
