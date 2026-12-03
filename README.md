@@ -298,9 +298,9 @@ Reads grouped by UMI with fgbio `GroupReadsByUmi` are drawn one molecule at a ti
 squint 'grouped.bam'
 ```
 
-<img src=".github/img/duplex-family.svg" width="100%" alt="One duplex molecule over TP53: a quick consensus row, then strand A and strand B, each with its depth, reads and base qualities, three variants that both strands carry marked in green, a change that only strand A carries masked as N in the quick consensus, and a table of each mismatch with its read counts per strand.">
+<img src=".github/img/duplex-family.svg" width="100%" alt="One duplex molecule over TP53: a quick consensus row, then strand α (A) and strand β (B), each with its depth, reads and base qualities, three variants that both strands carry marked in green, a change that only strand α carries masked as N in the quick consensus, and a table of each mismatch with its read counts per strand.">
 
-The quick cons row is not a consensus read from the file but squint's own call: it keeps what both strands agree on and masks one-strand changes as N.
+The quick cons row is not a consensus read from the file but squint's own call: it keeps what both strands agree on and masks one-strand changes as N. The duplex strands fgbio writes as `/A` and `/B` in MI are labeled α and β.
 
 Each mismatch is marked as on both strands, on one strand, or on a minority of reads.
 
@@ -310,7 +310,7 @@ With `--oneline`, each family takes one line with its size per strand and its mi
 squint --oneline 'grouped.bam'
 ```
 
-<img src=".github/img/duplex-oneline.svg" width="100%" alt="Sixteen UMI families over TP53, one per line, each with its kind, its size per strand, strand A as upper half blocks and strand B as lower half blocks, the variants it backs as colored letters, and its mismatches counted by verdict.">
+<img src=".github/img/duplex-oneline.svg" width="100%" alt="Sixteen UMI families over TP53, one per line, each with its kind, its size per strand, strand α as upper half blocks and strand β as lower half blocks, the variants it backs as colored letters, and its mismatches counted by verdict.">
 
 
 ### A Long Read Across Three Chromosomes

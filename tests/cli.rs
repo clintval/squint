@@ -126,14 +126,14 @@ fn grouped_reads_are_drawn_as_families() {
     let out = draw(&["-w", "100", "--color", "never", path.to_str().unwrap()]);
     golden("grouped-mi", &out);
     assert!(
-        out.contains("T>G  A 6/6  B 4/4         both strands"),
+        out.contains("T>G  α 6/6  β 4/4         both strands"),
         "{out}"
     );
     assert!(
-        out.contains("A>T  A 0/3  B 2/2         one strand"),
+        out.contains("A>T  α 0/3  β 2/2         one strand"),
         "{out}"
     );
-    assert!(out.contains("T>A  A 1/3  B 0/2         minority"), "{out}");
+    assert!(out.contains("T>A  α 1/3  β 0/2         minority"), "{out}");
 }
 
 #[test]
@@ -224,8 +224,8 @@ fn at_repeats_and_reaches_families() {
     ]);
     assert_eq!(out.lines().nth(2).unwrap().matches('▼').count(), 4, "{out}");
     assert!(out.contains("├─ at chr17:7,674,215"), "{out}");
-    assert!(out.contains("G>A  A 2/2  B 0/2     one strand"), "{out}");
-    assert!(out.contains("A>C  A 2/2  B 2/2     both strands"), "{out}");
+    assert!(out.contains("G>A  α 2/2  β 0/2     one strand"), "{out}");
+    assert!(out.contains("A>C  α 2/2  β 2/2     both strands"), "{out}");
 }
 
 #[test]
