@@ -5,8 +5,10 @@
 //! jumps to the locus; otherwise it only jumps. When igvlink handles `igv://`
 //! links, the same commands go through it, which starts IGV when it is closed.
 
+use std::collections::HashMap;
 use std::env;
 use std::fmt::Write as _;
+use std::hash::BuildHasher;
 use std::path::{Path, PathBuf};
 
 use crate::record::Kind;
@@ -47,6 +49,8 @@ impl Scheme {
 pub struct Igv {
     /// An absolute path or URL to an indexed BAM or CRAM.
     pub file: Option<String>,
+    /// The IGV genome the reads align to, such as hg38.
+    pub genome: Option<String>,
     pub scheme: Scheme,
 }
 
@@ -73,11 +77,51 @@ impl Igv {
             Scheme::Http => format!("http://localhost:{PORT}/"),
             Scheme::Igvlink => "igv://".to_string(),
         };
-        match &self.file {
-            Some(file) => format!("{base}load?file={}&locus={locus}&merge=true", encode(file)),
-            None => format!("{base}goto?locus={locus}"),
+        // IGV skips a genome that is already open, so naming it on every link is safe.
+        let genome = self
+            .genome
+            .as_ref()
+            .map(|g| format!("genome={}&", encode(g)))
+            .unwrap_or_default();
+        match (&self.file, &self.genome, self.scheme) {
+            (Some(file), _, _) => format!(
+                "{base}load?file={}&{genome}locus={locus}&merge=true",
+                encode(file)
+            ),
+            // Only igvlink goes to a locus after a load without a file; the batch port ignores it.
+            (None, Some(_), Scheme::Igvlink) => format!("{base}load?{genome}locus={locus}"),
+            _ => format!("{base}goto?locus={locus}"),
         }
     }
+}
+
+/// IGV genomes by the length of their first chromosome, and by assembly names.
+const GENOMES: [(u64, &str, &[&str]); 6] = [
+    (248_956_422, "hg38", &["hg38", "grch38"]),
+    (249_250_621, "hg19", &["hg19", "grch37", "b37", "hs37d5"]),
+    (247_249_719, "hg18", &["hg18", "ncbi36"]),
+    (195_154_279, "mm39", &["mm39", "grcm39"]),
+    (195_471_971, "mm10", &["mm10", "grcm38"]),
+    (282_763_074, "rn6", &["rn6", "rnor_6.0", "rnor6"]),
+];
+
+/// The IGV genome of a header: by its first chromosome's length, else by its `@SQ` AS values.
+pub fn genome<S: BuildHasher>(
+    lengths: &HashMap<String, u64, S>,
+    assemblies: &[String],
+) -> Option<String> {
+    let first = ["chr1", "1"].iter().find_map(|name| lengths.get(*name));
+    first
+        .and_then(|len| GENOMES.iter().find(|(l, _, _)| l == len))
+        .or_else(|| {
+            assemblies.iter().find_map(|a| {
+                let a = a.to_ascii_lowercase();
+                GENOMES
+                    .iter()
+                    .find(|(_, _, names)| names.contains(&a.as_str()))
+            })
+        })
+        .map(|(_, id, _)| (*id).to_string())
 }
 
 fn home() -> Option<PathBuf> {
@@ -279,6 +323,7 @@ mod tests {
     fn igvlink_links_carry_the_same_commands() {
         let igv = Igv {
             file: Some("/data/my reads.bam".into()),
+            genome: None,
             scheme: Scheme::Igvlink,
         };
         assert_eq!(
@@ -287,9 +332,63 @@ mod tests {
         );
         let igv = Igv {
             file: None,
+            genome: None,
             scheme: Scheme::Igvlink,
         };
         assert_eq!(igv.url("chr7", 100, 250), "igv://goto?locus=chr7:100-250");
+    }
+
+    #[test]
+    fn links_name_the_genome_where_igv_can_use_it() {
+        let mut igv = Igv {
+            file: Some("/data/a.bam".into()),
+            genome: Some("hg38".into()),
+            scheme: Scheme::Http,
+        };
+        assert_eq!(
+            igv.url("chr7", 100, 250),
+            "http://localhost:60151/load?file=/data/a.bam&genome=hg38&locus=chr7:100-250&merge=true"
+        );
+        igv.file = None;
+        assert_eq!(
+            igv.url("chr7", 100, 250),
+            "http://localhost:60151/goto?locus=chr7:100-250"
+        );
+        igv.scheme = Scheme::Igvlink;
+        assert_eq!(
+            igv.url("chr7", 100, 250),
+            "igv://load?genome=hg38&locus=chr7:100-250"
+        );
+    }
+
+    #[test]
+    fn genomes_come_from_chromosome_lengths_or_assembly_names() {
+        let lengths = |name: &str, len: u64| HashMap::from([(name.to_string(), len)]);
+        assert_eq!(
+            genome(&lengths("chr1", 248_956_422), &[]).as_deref(),
+            Some("hg38")
+        );
+        assert_eq!(
+            genome(&lengths("1", 249_250_621), &[]).as_deref(),
+            Some("hg19")
+        );
+        assert_eq!(
+            genome(&lengths("chr7", 3000), &["GRCh38".into()]).as_deref(),
+            Some("hg38")
+        );
+        assert_eq!(
+            genome(&lengths("chr1", 248_956_422), &["GRCm39".into()]).as_deref(),
+            Some("hg38")
+        );
+        assert_eq!(
+            genome(&lengths("chr1", 282_763_074), &[]).as_deref(),
+            Some("rn6")
+        );
+        assert_eq!(
+            genome(&lengths("chr7", 3000), &["Rnor_6.0".into()]).as_deref(),
+            Some("rn6")
+        );
+        assert_eq!(genome(&lengths("chr7", 3000), &[]), None);
     }
 
     #[test]
