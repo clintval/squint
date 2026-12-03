@@ -40,6 +40,8 @@ pub struct Header {
     pub programs: Vec<String>,
     /// Contig lengths from `@SQ` SN and LN values.
     pub lengths: HashMap<String, u64>,
+    /// Genome assemblies from `@SQ` AS values, such as `GRCh38`.
+    pub assemblies: Vec<String>,
     /// The `@PG` lines as written.
     pub programs_lines: Vec<String>,
     /// Whether `@HD` says records are in template-coordinate order, as fgbio and samtools write.
@@ -50,6 +52,7 @@ impl Header {
     pub fn from_lines<'a>(lines: impl IntoIterator<Item = &'a str>) -> Self {
         let mut programs = Vec::new();
         let mut lengths = HashMap::new();
+        let mut assemblies: Vec<String> = Vec::new();
         let mut programs_lines = Vec::new();
         let mut template_coordinate = false;
         for line in lines {
@@ -68,6 +71,9 @@ impl Header {
                     (value("SN"), value("LN").and_then(|v| v.parse().ok()))
                 {
                     lengths.insert(name.to_string(), length);
+                }
+                if let Some(assembly) = value("AS").filter(|a| !assemblies.iter().any(|x| x == a)) {
+                    assemblies.push(assembly.to_string());
                 }
                 continue;
             }
@@ -101,6 +107,7 @@ impl Header {
         Self {
             programs,
             lengths,
+            assemblies,
             programs_lines,
             template_coordinate,
         }

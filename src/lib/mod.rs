@@ -120,6 +120,7 @@ pub fn run(args: &Args) -> Result<()> {
             When::Auto if !io::stdout().is_terminal() => None,
             _ => Some(igv::Igv {
                 file: igv::source(&args.input, &header.programs_lines),
+                genome: igv::genome(&header.lengths, &header.assemblies),
                 scheme: igv::Scheme::detect(),
             }),
         },
