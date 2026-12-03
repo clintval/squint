@@ -9,5 +9,16 @@
 │ RG read group                           splitseq                                                 │
 │ RX UMI bases                            TAATATCTTA                                               │
 │ QX UMI quality                          ▅▅▇▇▇█████                                               │
-│ ZS demux provenance                     {"v": 1, "outcome": "assigned", "sample": "N701_N504", … │
+│ ZS demux provenance                     {                                                        │
+│                                           "v": 1,                                                │
+│                                           "outcome": "assigned",                                 │
+│                                           "sample": "N701_N504",                                 │
+│                                           "sub_sample": null,                                    │
+│                                           "groups": [                                            │
+│                                             {                                                    │
+│                                               "g": "i7",                                         │
+│                                               "tag": "ATTCCGCT",                                 │
+│                                               "loc": "2:0:8",                                    │
+│                                               "obs": "NTTCCGCT",                                 │
+│                                         … 13 more lines                                          │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

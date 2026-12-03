@@ -1246,13 +1246,18 @@ pub(crate) fn tag_matrix(
                         cv.put(y, cx, "·", dim(faint()));
                     }
                     Some(f) => {
-                        let mut drawn = values::value(f, render, colw - 1, color);
-                        if same {
-                            for (_, style) in &mut drawn {
-                                *style = dim(*style);
+                        let lines = values::json_lines(f, render, colw - 1)
+                            .filter(|_| block.len() == 1)
+                            .unwrap_or_else(|| vec![values::value(f, render, colw - 1, color)]);
+                        for (j, mut drawn) in lines.into_iter().enumerate() {
+                            if same {
+                                for (_, style) in &mut drawn {
+                                    *style = dim(*style);
+                                }
                             }
+                            let y = if j == 0 { y } else { cv.row() };
+                            spans(cv, y, cx, &drawn);
                         }
-                        spans(cv, y, cx, &drawn);
                     }
                 }
             }
