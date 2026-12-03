@@ -1324,20 +1324,24 @@ pub fn read_axis_rows(t: &Template, width: usize) -> Canvas {
     // Lengths and widths here are far below 2^52.
     #[allow(clippy::cast_precision_loss)]
     let step = tick_step(length as f64 / w as f64, 9).max(1);
+    let last = compact(length);
+    let last_start = (col(length) + 1).saturating_sub(last.width()).max(x0);
     let mut q = 0;
+    let mut free = x0;
     while q <= length {
         let c = col(q);
         cv.put(axis_row, c, if q == 0 { "└" } else { "┴" }, faint());
         let text = if q == 0 { "0".to_string() } else { compact(q) };
-        cv.put(
-            label_row,
-            c.saturating_sub(text.width() / 2).max(x0),
-            &text,
-            faint(),
-        );
+        let start = c.saturating_sub(text.width() / 2).max(x0);
+        if start >= free && start + text.width() < last_start {
+            free = cv.put(label_row, start, &text, faint()) + 1;
+        }
         q += u64::try_from(step).unwrap_or(1);
     }
     cv.put(axis_row, col(length), "┘", faint());
+    if last_start >= free {
+        cv.put(label_row, last_start, &last, faint());
+    }
     cv.put(label_row, width - right + 1, "aligned to", faint());
     cv.put(label_row, width - 8, "MAPQ", faint());
     let palette = [Color::Blue, Color::Magenta, Color::Cyan, Color::Yellow];
