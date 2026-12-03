@@ -554,7 +554,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
     let width = opts.width;
     let right = width - 2 - RIGHT + 1;
     let parts = Parts::new(members);
-    let panels = parts.panels(2 + GUTTER, width.saturating_sub(4 + GUTTER + RIGHT).max(10));
+    let panels = parts.panels(3 + GUTTER, width.saturating_sub(5 + GUTTER + RIGHT).max(10));
     let depth = parts.depth(&panels);
 
     let mut cv = Canvas::new(width);
@@ -565,7 +565,7 @@ pub fn draw(id: &str, members: &[(Option<String>, Template)], opts: &Options) ->
 
     // Where every strand has a read, what a consensus of the family would call.
     let y = cv.row();
-    cv.put(y, 2, "pseudo", bold());
+    cv.put(y, 2, "quick cons", bold());
     let shared: BTreeSet<usize> = depth
         .first()
         .map(|d| {
