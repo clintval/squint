@@ -25,13 +25,22 @@ pub fn header(width: usize) -> Canvas {
         (0, "template"),
         (NAME + 1, "orient"),
         (NAME + 8, "insert"),
-        (NAME + 16, "▀ R1  ▄ R2  █ both"),
+        (NAME + 17, "▀▄█"),
+        (NAME + 21, "R1·R2·both"),
         (NAME + 18 + GLYPH, "MAPQ"),
         (NAME + 25 + GLYPH, "where"),
     ] {
         cv.put(y, x, text, dim(faint()));
     }
+    rule(&mut cv);
     cv
+}
+
+/// A faint dotted rule across the whole width, between the column names and the lines.
+pub(crate) fn rule(cv: &mut Canvas) {
+    let y = cv.row();
+    let w = cv.width();
+    cv.put(y, 0, &"┈".repeat(w), dim(faint()));
 }
 
 fn short_name(name: &str) -> String {

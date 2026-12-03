@@ -148,10 +148,42 @@ fn oneline_draws_a_line_per_family() {
         path.to_str().unwrap(),
     ]);
     let lines: Vec<&str> = out.lines().collect();
-    assert_eq!(lines.len(), 3, "{out}");
+    assert_eq!(lines.len(), 5, "{out}");
     assert!(lines[0].starts_with("family"), "{out}");
-    assert!(lines[1].contains("duplex     3·2"), "{out}");
-    assert!(lines[1].contains("1·1·1  chr7:1,000"), "{out}");
+    assert!(lines[1].chars().all(|c| c == '┈'), "{out}");
+    assert!(lines[2].contains("duplex     3·2"), "{out}");
+    assert!(lines[2].contains("1·1·1  chr7:1,000"), "{out}");
+    assert!(
+        lines[4].starts_with("alts: both strands · one strand · minority"),
+        "{out}"
+    );
+}
+
+#[test]
+fn family_names_and_places_link_to_igv() {
+    let path = data("grouped.sam");
+    let home = tempfile::tempdir().unwrap();
+    let out = squint()
+        .env("HOME", home.path())
+        .env("XDG_CONFIG_HOME", home.path().join(".config"))
+        .env_remove("SQUINT_IGV")
+        .args([
+            "--links",
+            "always",
+            "--color",
+            "never",
+            "--oneline",
+            path.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    let link = "\u{1b}]8;;http://localhost:60151/goto?locus=chr7:980-1169\u{1b}\\";
+    assert!(out.contains(&format!("{link}MI 7")), "{out}");
+    assert!(out.contains(&format!("{link}chr7:1,000")), "{out}");
 }
 
 #[test]
@@ -602,7 +634,7 @@ fn crams_are_read_whole_and_by_region_with_a_reference() {
     let (cram, fasta) = (indexed("reads.cram"), indexed("ref.fa"));
     let whole = draw(&["--oneline", "-r", &fasta, &cram]);
     // Sorted by position, a whole-file stream meets each mate on its own.
-    assert_eq!(whole.lines().count(), 7, "{whole}");
+    assert_eq!(whole.lines().count(), 8, "{whole}");
     let region = draw(&["-r", &fasta, &cram, "chrA:200-210"]);
     assert!(region.contains("R1 sup ─▶ chrB:300"), "{region}");
 }

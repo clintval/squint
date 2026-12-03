@@ -46,8 +46,8 @@ Unmapped templates are drawn as cards of bases, qualities and tags. Long
 chimeric reads gain a read axis that places each alignment along the read.
 
 Reads grouped by UMI, with the MI tag fgbio writes, are drawn a source
-molecule at a time: each duplex strand with its depth, the consensus the
-family supports, and every mismatch marked as carried by both strands, one
+molecule at a time: each duplex strand with its depth, a quick consensus of what
+the family supports, and every mismatch marked as carried by both strands, one
 strand or a minority of reads.
 
 EXAMPLES
@@ -293,9 +293,9 @@ Reads grouped by UMI with fgbio `GroupReadsByUmi` are drawn one molecule at a ti
 squint 'grouped.bam'
 ```
 
-<img src=".github/img/duplex-family.svg" width="100%" alt="One duplex molecule over TP53: a consensus row, then strand A and strand B, each with its depth, reads and base qualities, three variants that both strands carry marked in green, a change that only strand A carries masked as N in the consensus, and a table of each mismatch with its read counts per strand.">
+<img src=".github/img/duplex-family.svg" width="100%" alt="One duplex molecule over TP53: a quick consensus row, then strand A and strand B, each with its depth, reads and base qualities, three variants that both strands carry marked in green, a change that only strand A carries masked as N in the quick consensus, and a table of each mismatch with its read counts per strand.">
 
-The consensus row keeps what both strands agree on and masks one-strand changes as N.
+The quick cons row is not a consensus read from the file but squint's own call: it keeps what both strands agree on and masks one-strand changes as N.
 
 Each mismatch is marked as on both strands, on one strand, or on a minority of reads.
 

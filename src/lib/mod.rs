@@ -147,8 +147,10 @@ pub fn run(args: &Args) -> Result<()> {
         } else {
             Box::new(templates.map(|t| t.map(family::Item::Template)))
         };
+        let mut drawn = false;
         for (i, item) in items.enumerate() {
             let item = item?;
+            drawn = true;
             if i > 0 && !args.oneline {
                 output.gap(&mut out)?;
             }
@@ -164,6 +166,9 @@ pub fn run(args: &Args) -> Result<()> {
             if args.limit.is_some_and(|limit| i + 1 >= limit) {
                 break;
             }
+        }
+        if args.oneline && families && drawn {
+            output.write(&mut out, &family::legend(opts.width))?;
         }
         if let (Output::Image(drawing), Some(mode)) = (&output, args.svg) {
             let document = svg::document(drawing, "squint");
