@@ -38,9 +38,13 @@ fn draw(args: &[&str]) -> String {
 }
 
 fn golden(name: &str, actual: &str) {
+    golden_file(&format!("{name}.txt"), actual);
+}
+
+fn golden_file(file: &str, actual: &str) {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/golden")
-        .join(format!("{name}.txt"));
+        .join(file);
     if std::env::var_os("UPDATE_GOLDEN").is_some() {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, actual).unwrap();
@@ -329,6 +333,46 @@ fn svg_gathers_every_template_into_one_document_when_piped() {
     assert!(!out.contains('\u{1b}'));
     let single = draw(&["--svg", data("pair-overlap.sam").to_str().unwrap()]);
     assert!(out.len() > single.len() + 1000);
+}
+
+/// The drawing as a dark viewer shows it, without its stylesheet, and as a light
+/// viewer shows it, with its light rules always on.
+fn themes(svg: &str) -> (String, String) {
+    let open = "<style>@media (prefers-color-scheme: light){";
+    let start = svg
+        .find(open)
+        .expect("an SVG drawing has a light stylesheet");
+    let end = start + svg[start..].find("}</style>\n").unwrap();
+    let dark = format!("{}{}", &svg[..start], &svg[end + "}</style>\n".len()..]);
+    let light = format!(
+        "{}<style>{}</style>\n{}",
+        &svg[..start],
+        &svg[start + open.len()..end],
+        &svg[end + "}</style>\n".len()..]
+    );
+    (dark, light)
+}
+
+#[rstest]
+#[case("pair-overlap", &[])]
+#[case("rf-spliced-dup", &[])]
+#[case("long-chimera", &[])]
+#[case("unmux-unmapped", &[])]
+#[case("duplex-tp53", &[])]
+#[case("duplex-tp53-families", &["--oneline"])]
+fn svg_drawings_match_their_dark_and_light_goldens(#[case] name: &str, #[case] args: &[&str]) {
+    let path = data(&format!("{name}.sam"));
+    let mut all = vec!["--svg=markup", "--width", "100"];
+    all.extend_from_slice(args);
+    all.push(path.to_str().unwrap());
+    let (dark, light) = themes(&draw(&all));
+    let name = if args.is_empty() {
+        name.to_string()
+    } else {
+        format!("{name}-oneline")
+    };
+    golden_file(&format!("svg/{name}-dark.svg"), &dark);
+    golden_file(&format!("svg/{name}-light.svg"), &light);
 }
 
 #[rstest]

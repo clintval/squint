@@ -2,7 +2,8 @@
 //!
 //! Text is drawn as glyph outlines from a bundled Fira Code, block elements as rectangles
 //! and box drawing as strokes, so a drawing looks the same in every viewer, offline and
-//! with no fonts installed.
+//! with no fonts installed. Colors are dark-theme attributes that a stylesheet swaps for
+//! a light palette when the viewer prefers a light color scheme.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -32,6 +33,108 @@ const BASIC: [&str; 16] = [
 const FONTS: &str = "'Fira Code', 'FiraCode Nerd Font Mono', 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace";
 const REGULAR: &[u8] = include_bytes!("../../assets/fonts/FiraCode-Regular.ttf");
 const BOLD: &[u8] = include_bytes!("../../assets/fonts/FiraCode-Bold.ttf");
+
+/// Light-theme counterparts of the dark palette, for text and strokes.
+const LIGHT: [(&str, &str); 21] = [
+    (BG, "#f6f8fa"),
+    (FG, "#1f2328"),
+    ("#2d3139", "#24292f"),
+    ("#ff6b6b", "#cf222e"),
+    ("#4fd18b", "#1a7f37"),
+    ("#f2c14e", "#9a6700"),
+    ("#58a6ff", "#0969da"),
+    ("#d2a8ff", "#a626a4"),
+    ("#56d4dd", "#1b7c83"),
+    ("#6e7681", "#6e7781"),
+    ("#ff8787", "#a40e26"),
+    ("#7ee2a8", "#116329"),
+    ("#f7d87c", "#7d4e00"),
+    ("#79c0ff", "#0550ae"),
+    ("#e2c5ff", "#6639ba"),
+    ("#7ee7ee", "#0e6a70"),
+    ("#f0f6fc", "#1f2328"),
+    ("#ff87af", "#bf3989"),
+    ("#ff8700", "#bc4c00"),
+    ("#af87ff", "#8250df"),
+    ("#c9d1d9", "#424a53"),
+];
+
+/// Light-theme backgrounds where they differ from the text color, so gray chips stay light.
+const LIGHT_BACKGROUND: [(&str, &str); 2] = [("#6e7681", "#d0d7de"), ("#f0f6fc", "#f6f8fa")];
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Paint {
+    Fill,
+    Background,
+    Stroke,
+    Current,
+}
+
+/// Every color a drawing uses, each with a class that the light theme recolors.
+#[derive(Default)]
+struct Palette {
+    classes: Vec<(Paint, String)>,
+}
+
+impl Palette {
+    /// The attributes that paint with `color` in the dark theme and its class.
+    fn paint(&mut self, paint: Paint, color: &str) -> String {
+        let key = (paint, color.to_string());
+        let index = self
+            .classes
+            .iter()
+            .position(|k| *k == key)
+            .unwrap_or_else(|| {
+                self.classes.push(key);
+                self.classes.len() - 1
+            });
+        let attribute = match paint {
+            Paint::Fill | Paint::Background => "fill",
+            Paint::Stroke => "stroke",
+            Paint::Current => "color",
+        };
+        format!(r#"{attribute}="{color}" class="p{index}""#)
+    }
+
+    /// The stylesheet that swaps every color for its light counterpart.
+    fn style(&self) -> String {
+        let mut out = String::from("<style>@media (prefers-color-scheme: light){");
+        for (index, (paint, color)) in self.classes.iter().enumerate() {
+            let property = match paint {
+                Paint::Fill | Paint::Background => "fill",
+                Paint::Stroke => "stroke",
+                Paint::Current => "color",
+            };
+            let _ = write!(out, ".p{index}{{{property}:{}}}", light(*paint, color));
+        }
+        out.push_str("}</style>\n");
+        out
+    }
+}
+
+/// The light-theme color for `color`, darkening colors outside the palette for contrast on white.
+fn light(paint: Paint, color: &str) -> String {
+    let table = if paint == Paint::Background {
+        LIGHT_BACKGROUND
+            .iter()
+            .chain(LIGHT.iter())
+            .find(|(dark, _)| *dark == color)
+    } else {
+        LIGHT.iter().find(|(dark, _)| *dark == color)
+    };
+    if let Some((_, light)) = table {
+        return (*light).to_string();
+    }
+    let channel =
+        |i: usize| u8::from_str_radix(color.get(i..i + 2).unwrap_or("80"), 16).unwrap_or(128);
+    let darker = |v: u8| u16::from(v) * 3 / 5;
+    format!(
+        "#{:02x}{:02x}{:02x}",
+        darker(channel(1)),
+        darker(channel(3)),
+        darker(channel(5))
+    )
+}
 
 /// Glyph outlines from the bundled fonts, each defined once and placed with `<use>`.
 struct Glyphs {
@@ -382,6 +485,7 @@ fn escape(text: &str) -> String {
 pub fn document(canvas: &Canvas, title: &str) -> String {
     let rows = rows(canvas);
     let mut glyphs = Glyphs::new();
+    let mut palette = Palette::default();
     let col = |x: usize| PAD_X + x as f64 * CELL_W;
     let span = |n: usize| n as f64 * CELL_W;
     let width = PAD_X * 2.0 + span(canvas.width());
@@ -392,9 +496,11 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0}" height="{height:.0}" viewBox="0 0 {width:.1} {height:.1}" role="img">"#
     );
     let _ = writeln!(out, "<title>{}</title>", escape(title));
+    let style_at = out.len();
     let _ = writeln!(
         out,
-        r#"<rect width="100%" height="100%" rx="10" fill="{BG}"/>"#
+        r#"<rect width="100%" height="100%" rx="10" {}/>"#,
+        palette.paint(Paint::Background, BG)
     );
     let defs_at = out.len();
     let _ = writeln!(
@@ -415,9 +521,10 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
             }
             let _ = writeln!(
                 out,
-                r#"<rect x="{:.2}" y="{top:.2}" width="{:.2}" height="{CELL_H:.2}" fill="{bg}"/>"#,
+                r#"<rect x="{:.2}" y="{top:.2}" width="{:.2}" height="{CELL_H:.2}" {}/>"#,
                 col(start),
-                span(x - start)
+                span(x - start),
+                palette.paint(Paint::Background, bg)
             );
         }
         let mut x = 0;
@@ -434,16 +541,18 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
                 }
                 let _ = writeln!(
                     out,
-                    r#"<rect x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" fill="{fg}"{dim}/>"#,
+                    r#"<rect x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" {}{dim}/>"#,
                     col(start),
                     top + CELL_H * (1.0 - hi),
                     span(x - start),
-                    CELL_H * (hi - lo)
+                    CELL_H * (hi - lo),
+                    palette.paint(Paint::Fill, fg)
                 );
                 continue;
             }
             if let Some(shape) = shape(&cell.symbol, col(x), top) {
-                let _ = writeln!(out, r#"<g color="{fg}"{dim}>{shape}</g>"#);
+                let paint = palette.paint(Paint::Current, fg);
+                let _ = writeln!(out, "<g {paint}{dim}>{shape}</g>");
                 x += 1;
                 continue;
             }
@@ -456,9 +565,10 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
                     }
                     let _ = writeln!(
                         out,
-                        r#"<path d="M{:.2} {cy:.2}H{:.2}" stroke="{fg}" stroke-width="{stroke}" fill="none"{dim}/>"#,
+                        r#"<path d="M{:.2} {cy:.2}H{:.2}" {} stroke-width="{stroke}" fill="none"{dim}/>"#,
                         col(start),
-                        col(x)
+                        col(x),
+                        palette.paint(Paint::Stroke, fg)
                     );
                     continue;
                 }
@@ -476,9 +586,10 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
                 let dash = dash
                     .map(|pattern| format!(r#" stroke-dasharray="{pattern}""#))
                     .unwrap_or_default();
+                let paint = palette.paint(Paint::Stroke, fg);
                 let _ = writeln!(
                     out,
-                    r#"<path d="{d}" stroke="{fg}" stroke-width="{stroke}" stroke-linecap="square" fill="none"{dash}{dim}/>"#
+                    r#"<path d="{d}" {paint} stroke-width="{stroke}" stroke-linecap="square" fill="none"{dash}{dim}/>"#
                 );
                 x += 1;
                 continue;
@@ -516,7 +627,8 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
                 x += 1;
             }
             if !uses.is_empty() {
-                let _ = writeln!(out, r#"<g fill="{fg}"{dim}>{uses}</g>"#);
+                let paint = palette.paint(Paint::Fill, fg);
+                let _ = writeln!(out, "<g {paint}{dim}>{uses}</g>");
             }
             if !missing.is_empty() {
                 let bold = if look.bold {
@@ -526,13 +638,15 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
                 };
                 let _ = writeln!(
                     out,
-                    r#"<text y="{base:.2}" fill="{fg}"{bold}{dim}>{missing}</text>"#
+                    r#"<text y="{base:.2}" {}{bold}{dim}>{missing}</text>"#,
+                    palette.paint(Paint::Fill, fg)
                 );
             }
         }
     }
     out.push_str("</g></svg>\n");
     out.insert_str(defs_at, &glyphs.defs());
+    out.insert_str(style_at, &palette.style());
     out
 }
 
@@ -581,7 +695,7 @@ mod tests {
         assert!(!svg.contains("<text"));
         assert_eq!(svg.matches("<use ").count(), 3);
         assert_eq!(svg.matches("<path id=").count(), 2);
-        assert!(svg.contains(r##"<g fill="#ff6b6b"><use href="#r"##));
+        assert!(svg.contains(r##"<g fill="#ff6b6b" class="p1"><use href="#r"##));
     }
 
     #[test]
@@ -631,16 +745,58 @@ mod tests {
             ),
             "t",
         );
-        assert!(svg.contains(r##"fill="#58a6ff"/>"##));
-        assert!(svg.contains(&format!(r#"<g fill="{BG}"><use "#)));
+        assert!(svg.contains(r##"fill="#58a6ff" class="p1"/>"##));
+        assert!(svg.contains(&format!(r#"<g fill="{BG}" class="p2"><use "#)));
     }
 
     #[test]
     fn glyphs_fonts_often_lack_become_shapes() {
         let svg = document(&canvas("▰▱◔⋯✓", Style::new().fg(Color::Green)), "t");
         assert!(!svg.contains("<tspan"));
-        assert_eq!(svg.matches(r##"<g color="#4fd18b">"##).count(), 5);
+        assert_eq!(
+            svg.matches(r##"<g color="#4fd18b" class="p1">"##).count(),
+            5
+        );
         assert_eq!(svg.matches("<polygon").count(), 2);
+    }
+
+    #[test]
+    fn a_light_color_scheme_swaps_every_color() {
+        let svg = document(&canvas("ok", Style::new().fg(Color::Red)), "t");
+        assert!(svg.contains(
+            "<style>@media (prefers-color-scheme: light){.p0{fill:#f6f8fa}.p1{fill:#cf222e}}</style>"
+        ));
+        assert!(svg.contains(&format!(
+            r#"<rect width="100%" height="100%" rx="10" fill="{BG}" class="p0"/>"#
+        )));
+    }
+
+    #[test]
+    fn gray_backgrounds_stay_light_while_gray_text_stays_readable() {
+        let mut cv = Canvas::new(10);
+        let y = cv.row();
+        cv.put(y, 0, "a", Style::new().fg(Color::DarkGray));
+        cv.put(y, 2, "b", Style::new().fg(Color::White).bg(Color::DarkGray));
+        let svg = document(&cv, "t");
+        assert!(svg.contains("{fill:#6e7781}"));
+        assert!(svg.contains("{fill:#d0d7de}"));
+    }
+
+    #[test]
+    fn colors_outside_the_palette_darken_in_the_light_theme() {
+        assert_eq!(light(Paint::Fill, "#ffffff"), "#999999");
+        assert_eq!(light(Paint::Background, "#6e7681"), "#d0d7de");
+    }
+
+    #[test]
+    fn static_renderers_keep_the_dark_theme() {
+        let svg = document(&canvas("ok", Style::new()), "t");
+        let pixmap = pixmap(&svg, 1.0).unwrap();
+        let pixel = pixmap.pixel(20, 6).unwrap();
+        assert_eq!(
+            (pixel.red(), pixel.green(), pixel.blue()),
+            (0x1d, 0x1f, 0x24)
+        );
     }
 
     #[test]
