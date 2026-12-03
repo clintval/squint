@@ -96,12 +96,13 @@ impl Igv {
 }
 
 /// IGV genomes by the length of their first chromosome, and by assembly names.
-const GENOMES: [(u64, &str, &[&str]); 5] = [
+const GENOMES: [(u64, &str, &[&str]); 6] = [
     (248_956_422, "hg38", &["hg38", "grch38"]),
     (249_250_621, "hg19", &["hg19", "grch37", "b37", "hs37d5"]),
     (247_249_719, "hg18", &["hg18", "ncbi36"]),
     (195_154_279, "mm39", &["mm39", "grcm39"]),
     (195_471_971, "mm10", &["mm10", "grcm38"]),
+    (282_763_074, "rn6", &["rn6", "rnor_6.0", "rnor6"]),
 ];
 
 /// The IGV genome of a header: by its first chromosome's length, else by its `@SQ` AS values.
@@ -370,6 +371,14 @@ mod tests {
         assert_eq!(
             genome(&lengths("chr1", 248_956_422), &["GRCm39".into()]).as_deref(),
             Some("hg38")
+        );
+        assert_eq!(
+            genome(&lengths("chr1", 282_763_074), &[]).as_deref(),
+            Some("rn6")
+        );
+        assert_eq!(
+            genome(&lengths("chr7", 3000), &["Rnor_6.0".into()]).as_deref(),
+            Some("rn6")
         );
         assert_eq!(genome(&lengths("chr7", 3000), &[]), None);
     }

@@ -132,8 +132,8 @@ Options:
           A link loads the input file into IGV, alongside any open tracks, and jumps
           to the locus. For standard input, the file comes from the last
           samtools view in the header; without one, links only jump. When the
-          header's chr1 length or @SQ AS value matches hg38, hg19, hg18, mm39 or
-          mm10, links also switch IGV to that genome unless it is already open.
+          header's chr1 length or @SQ AS value matches hg38, hg19, hg18, mm39, mm10
+          or rn6, links also switch IGV to that genome unless it is already open.
           
           When igvlink handles igv:// links here, links are igv:// and start IGV if
           it is closed; otherwise they need IGV running with its batch port (60151)
