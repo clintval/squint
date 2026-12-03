@@ -184,12 +184,12 @@ fn family_names_and_places_link_to_igv() {
     let out = String::from_utf8(out).unwrap();
     let line = out.lines().find(|l| l.contains("MI 7")).expect(&out);
     let prefix = "\u{1b}]8;;http://localhost:60151/load?file=";
-    let file = &line[prefix.len()..line.find("&locus=").unwrap()];
+    let file = &line[prefix.len()..line.find("&name=").unwrap()];
     assert!(
         line.starts_with(prefix) && Path::new(file).exists(),
         "{line}"
     );
-    let link = format!("{prefix}{file}&locus=chr7:980-1169&merge=true\u{1b}\\");
+    let link = format!("{prefix}{file}&name=MI%207&locus=chr7:980-1169&merge=true\u{1b}\\");
     assert!(line.contains(&format!("{link}MI 7")), "{line}");
     assert!(line.contains(&format!("{link}chr7:1,000")), "{line}");
 }
@@ -510,7 +510,8 @@ fn links_load_a_snippet_of_input_igv_cannot_load() {
     assert_eq!(file.extension().and_then(|e| e.to_str()), Some("bam"));
     assert!(file.starts_with(home.path()), "{}", file.display());
     assert!(file.exists() && file.with_extension("bam.csi").exists());
-    assert!(out[start..].starts_with(&format!("{}&locus=chr7:55191680-", file.display())));
+    assert!(out[start..].starts_with(&format!("{}&name=", file.display())));
+    assert!(out[start..].contains("&locus=chr7:55191680-"));
     assert!(out.contains("\u{1b}]8;;\u{1b}\\"));
 }
 
@@ -582,7 +583,7 @@ fn every_position_links_to_igv() {
 }
 
 #[test]
-fn links_load_an_indexed_input_itself() {
+fn links_load_an_indexed_input_beside_a_snippet() {
     let path = data("indexed/reads.bam");
     let home = tempfile::tempdir().unwrap();
     let out = squint()
@@ -603,10 +604,13 @@ fn links_load_an_indexed_input_itself() {
         .clone();
     let out = String::from_utf8(out).unwrap();
     let file = fs::canonicalize(&path).unwrap();
-    assert!(
-        out.contains(&format!("load?file={}&", file.display())),
-        "{out}"
-    );
+    let start = out
+        .find(&format!("load?file={},", file.display()))
+        .expect(&out);
+    let link = &out[start..start + out[start..].find('\u{1b}').unwrap()];
+    let snippet = &link[link.find(',').unwrap() + 1..link.find("&name=").unwrap()];
+    assert!(Path::new(snippet).starts_with(home.path()), "{link}");
+    assert!(link.contains("&name=reads.bam,"), "{link}");
 }
 
 fn links(home: &Path, var: Option<&str>) -> String {

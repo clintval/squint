@@ -114,11 +114,11 @@ pub fn run(args: &Args) -> Result<()> {
             file: igv::source(&args.input, &header.programs_lines),
             genome: igv::genome(&header.lengths, &header.assemblies),
             scheme: igv::Scheme::detect(),
+            snippet: None,
         }),
     };
     let snippets = igv
         .as_ref()
-        .filter(|igv| igv.file.is_none())
         .and_then(|_| snippet::Snippets::new(&header.text))
         .map(std::sync::Arc::new);
     let opts = view::Options {
