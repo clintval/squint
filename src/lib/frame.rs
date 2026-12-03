@@ -3,7 +3,7 @@
 use unicode_width::UnicodeWidthStr;
 
 use crate::canvas::Canvas;
-use crate::glyphs::{bold, faint};
+use crate::glyphs::{bold, dim, faint};
 use crate::values::Spans;
 
 /// Draw the box from row `top` to row `bottom`, keeping divider rows intact.
@@ -40,6 +40,13 @@ pub fn frame(cv: &mut Canvas, top: usize, bottom: usize, title: &Spans, summary:
         &format!("╰{}╯", "─".repeat(w.saturating_sub(2))),
         line,
     );
+}
+
+/// A faint dotted rule across the box, added at the bottom, between groups within a section.
+pub fn rule(cv: &mut Canvas) {
+    let y = cv.row();
+    let w = cv.width();
+    cv.put(y, 2, &"┈".repeat(w.saturating_sub(4)), dim(faint()));
 }
 
 /// A divider row named `label`, added at the bottom.
