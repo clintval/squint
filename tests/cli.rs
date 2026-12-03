@@ -189,7 +189,8 @@ fn family_names_and_places_link_to_igv() {
         line.starts_with(prefix) && Path::new(file).exists(),
         "{line}"
     );
-    let link = format!("{prefix}{file}&name=MI%207&genome=hg38&locus=chr7:980-1169&merge=true\u{1b}\\");
+    let link =
+        format!("{prefix}{file}&name=MI%207&genome=hg38&locus=chr7:980-1169&merge=true\u{1b}\\");
     assert!(line.contains(&format!("{link}MI 7")), "{line}");
     assert!(line.contains(&format!("{link}chr7:1,000")), "{line}");
 }
