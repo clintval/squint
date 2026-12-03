@@ -1239,26 +1239,32 @@ pub(crate) fn tag_matrix(
                 .map(|r| r.field(tag).map(|f| f.value.as_str()))
                 .collect();
             let same = records.len() > 1 && values.windows(2).all(|w| w[0] == w[1]);
-            for (i, r) in block.iter().enumerate() {
+            let cells: Vec<Option<Vec<Spans>>> = block
+                .iter()
+                .map(|r| {
+                    r.field(tag).map(|f| {
+                        values::json_lines(f, render, colw - 1)
+                            .unwrap_or_else(|| vec![values::value(f, render, colw - 1, color)])
+                    })
+                })
+                .collect();
+            let height = cells.iter().flatten().map(Vec::len).max().unwrap_or(1);
+            let rows: Vec<usize> = std::iter::once(y)
+                .chain((1..height).map(|_| cv.row()))
+                .collect();
+            for (i, cell) in cells.into_iter().enumerate() {
                 let cx = x0 + i * colw;
-                match r.field(tag) {
-                    None => {
-                        cv.put(y, cx, "·", dim(faint()));
-                    }
-                    Some(f) => {
-                        let lines = values::json_lines(f, render, colw - 1)
-                            .filter(|_| block.len() == 1)
-                            .unwrap_or_else(|| vec![values::value(f, render, colw - 1, color)]);
-                        for (j, mut drawn) in lines.into_iter().enumerate() {
-                            if same {
-                                for (_, style) in &mut drawn {
-                                    *style = dim(*style);
-                                }
-                            }
-                            let y = if j == 0 { y } else { cv.row() };
-                            spans(cv, y, cx, &drawn);
+                let Some(lines) = cell else {
+                    cv.put(y, cx, "·", dim(faint()));
+                    continue;
+                };
+                for (row, mut drawn) in rows.iter().zip(lines) {
+                    if same {
+                        for (_, style) in &mut drawn {
+                            *style = dim(*style);
                         }
                     }
+                    spans(cv, *row, cx, &drawn);
                 }
             }
             let group = opts.group(tag, kind);

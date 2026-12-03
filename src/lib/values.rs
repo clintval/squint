@@ -138,12 +138,14 @@ fn json_lines_within(
     width: usize,
     limit: usize,
 ) -> Option<Vec<Spans>> {
-    let json = render == Render::Json
-        || (render == Render::Other && field.kind == 'Z' && field.value.starts_with(['{', '[']));
-    if !json {
-        return None;
-    }
-    let value = serde_json::from_str::<serde_json::Value>(&field.value).ok()?;
+    let value = match (field.kind, render) {
+        ('B', Render::Other) => short_array(field)?,
+        ('Z', Render::Other) if field.value.starts_with(['{', '[']) => {
+            serde_json::from_str(&field.value).ok()?
+        }
+        (_, Render::Json) => serde_json::from_str(&field.value).ok()?,
+        _ => return None,
+    };
     let mut flat = Vec::new();
     json_value(&value, &mut flat);
     if limit < 2 || !(value.is_object() || value.is_array()) || spans_width(&flat) <= width {
@@ -221,22 +223,30 @@ fn number(n: f64) -> serde_json::Value {
     }
 }
 
-fn array(field: &Field, width: usize) -> Spans {
+/// A short array as JSON, keyed when its positions have a fixed meaning.
+fn short_array(field: &Field) -> Option<serde_json::Value> {
     let nums = field.array();
-    if nums.len() <= SHORT_ARRAY {
-        let value = match array_keys(&field.tag, nums.len()) {
-            Some(keys) => serde_json::Value::Object(
-                keys.into_iter()
-                    .zip(&nums)
-                    .map(|(k, &n)| (k.to_string(), number(n)))
-                    .collect(),
-            ),
-            None => serde_json::Value::Array(nums.iter().map(|&n| number(n)).collect()),
-        };
+    if nums.len() > SHORT_ARRAY {
+        return None;
+    }
+    Some(match array_keys(&field.tag, nums.len()) {
+        Some(keys) => serde_json::Value::Object(
+            keys.into_iter()
+                .zip(&nums)
+                .map(|(k, &n)| (k.to_string(), number(n)))
+                .collect(),
+        ),
+        None => serde_json::Value::Array(nums.iter().map(|&n| number(n)).collect()),
+    })
+}
+
+fn array(field: &Field, width: usize) -> Spans {
+    if let Some(value) = short_array(field) {
         let mut out = Vec::new();
         json_value(&value, &mut out);
         return out;
     }
+    let nums = field.array();
     let mut out = vec![(format!("{}× ", thousands_short(nums.len())), faint())];
     let room = width.saturating_sub(out[0].0.width()).max(1);
     let (lo, hi) = nums
@@ -475,6 +485,14 @@ mod tests {
         assert_eq!(json_limit(Some(" 30 ")), 30);
         assert_eq!(json_limit(Some("lots")), JSON_LINES);
         assert_eq!(json_limit(None), JSON_LINES);
+        let sn = field("sn", 'B', "f,13.96,20.3,14.1,9.8");
+        let lines: Vec<String> = json_lines(&sn, Render::Other, 20)
+            .unwrap()
+            .iter()
+            .map(text)
+            .collect();
+        assert_eq!(lines[1], r#"  "A": 13.96,"#);
+        assert!(json_lines(&sn, Render::Other, 60).is_none());
     }
 
     #[test]
