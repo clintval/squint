@@ -418,7 +418,7 @@ pub fn header(width: usize) -> Canvas {
         (0, "family"),
         (NAME + 1, "kind"),
         (NAME + 11, "size"),
-        (NAME + 20, "A·B·both"),
+        (NAME + 21, "A·B·both"),
         (NAME + 18 + GLYPH, "alts"),
         (NAME + 25 + GLYPH, "where"),
     ] {
@@ -426,8 +426,9 @@ pub fn header(width: usize) -> Canvas {
     }
     let (a, b) = (strand_color(0), strand_color(1));
     for (i, style) in [fg(a), fg(b), fg(a).bg(b)].into_iter().enumerate() {
-        cv.put(y, NAME + 16 + i, if i == 1 { "▄" } else { "▀" }, style);
+        cv.put(y, NAME + 17 + i, if i == 1 { "▄" } else { "▀" }, style);
     }
+    crate::oneline::rule(&mut cv);
     cv
 }
 

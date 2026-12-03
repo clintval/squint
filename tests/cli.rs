@@ -148,12 +148,13 @@ fn oneline_draws_a_line_per_family() {
         path.to_str().unwrap(),
     ]);
     let lines: Vec<&str> = out.lines().collect();
-    assert_eq!(lines.len(), 4, "{out}");
+    assert_eq!(lines.len(), 5, "{out}");
     assert!(lines[0].starts_with("family"), "{out}");
-    assert!(lines[1].contains("duplex     3·2"), "{out}");
-    assert!(lines[1].contains("1·1·1  chr7:1,000"), "{out}");
+    assert!(lines[1].chars().all(|c| c == '┈'), "{out}");
+    assert!(lines[2].contains("duplex     3·2"), "{out}");
+    assert!(lines[2].contains("1·1·1  chr7:1,000"), "{out}");
     assert!(
-        lines[3].starts_with("alts: both strands · one strand · minority"),
+        lines[4].starts_with("alts: both strands · one strand · minority"),
         "{out}"
     );
 }
@@ -575,7 +576,7 @@ fn crams_are_read_whole_and_by_region_with_a_reference() {
     let (cram, fasta) = (indexed("reads.cram"), indexed("ref.fa"));
     let whole = draw(&["--oneline", "-r", &fasta, &cram]);
     // Sorted by position, a whole-file stream meets each mate on its own.
-    assert_eq!(whole.lines().count(), 7, "{whole}");
+    assert_eq!(whole.lines().count(), 8, "{whole}");
     let region = draw(&["-r", &fasta, &cram, "chrA:200-210"]);
     assert!(region.contains("R1 sup ─▶ chrB:300"), "{region}");
 }
