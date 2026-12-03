@@ -42,6 +42,8 @@ pub struct Header {
     pub lengths: HashMap<String, u64>,
     /// Genome assemblies from `@SQ` AS values, such as `GRCh38`.
     pub assemblies: Vec<String>,
+    /// Every header line, newline-terminated.
+    pub text: String,
     /// The `@PG` lines as written.
     pub programs_lines: Vec<String>,
     /// Whether `@HD` says records are in template-coordinate order, as fgbio and samtools write.
@@ -55,7 +57,10 @@ impl Header {
         let mut assemblies: Vec<String> = Vec::new();
         let mut programs_lines = Vec::new();
         let mut template_coordinate = false;
+        let mut text = String::new();
         for line in lines {
+            text.push_str(line);
+            text.push('\n');
             if line.starts_with("@HD") {
                 template_coordinate = line
                     .split('\t')
@@ -108,6 +113,7 @@ impl Header {
             programs,
             lengths,
             assemblies,
+            text,
             programs_lines,
             template_coordinate,
         }

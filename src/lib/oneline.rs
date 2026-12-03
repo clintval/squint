@@ -294,7 +294,8 @@ pub fn line(t: &Template, opts: &Options) -> Canvas {
         last = cv.put(y, after, &position, style(faint())) - 1;
         x = last + if lo.is_some() { 3 } else { 2 };
     }
-    if let Some(igv) = &opts.igv {
+    let records: Vec<&crate::record::Record> = t.records.iter().collect();
+    if let Some(igv) = opts.igv_for(&records) {
         let loci = crate::igv::loci(t);
         if !loci.is_empty() {
             let url = igv.url_many(&loci);
