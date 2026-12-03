@@ -774,3 +774,16 @@ fn a_malformed_record_is_an_error() {
         .failure()
         .stderr(predicates::str::contains("11 tab-separated columns"));
 }
+
+#[test]
+fn a_file_where_a_region_goes_is_explained() {
+    let (first, second) = (data("broken-pair.sam"), data("grouped.sam"));
+    squint()
+        .args([&first, &second])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains(format!(
+            "squint reads one input, and {} looks like a file, not a region",
+            second.display()
+        )));
+}

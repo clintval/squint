@@ -23,7 +23,7 @@ pub mod values;
 pub mod view;
 
 use std::io::{self, IsTerminal, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
@@ -96,6 +96,12 @@ pub fn width(requested: Option<usize>) -> usize {
 }
 
 pub fn run(args: &Args) -> Result<()> {
+    if let Some(file) = args.regions.iter().find(|r| Path::new(r).is_file()) {
+        anyhow::bail!(
+            "squint reads one input, and {file} looks like a file, not a region; \
+             run squint once per file, such as: for f in *.bam; do squint \"$f\"; done"
+        );
+    }
     let (header, templates): (input::Header, Box<dyn Iterator<Item = Result<Template>>>) =
         if args.regions.is_empty() {
             let input = input::open(&args.input, args.reference.as_deref())?;
