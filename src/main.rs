@@ -434,7 +434,7 @@ fn decorate_help(cmd: clap::Command, color: bool) -> clap::Command {
 fn main() -> Result<(), Error> {
     let color = std::env::var_os("NO_COLOR").is_none();
 
-    let env = Env::default().default_filter_or("info");
+    let env = Env::default().default_filter_or("info,usvg=error");
     let write_style = if color {
         env_logger::WriteStyle::Auto
     } else {

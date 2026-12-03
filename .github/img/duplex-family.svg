@@ -76,7 +76,7 @@
 <path d="M547.20 147.95H648.00" stroke="#58a6ff" stroke-width="3" fill="none"/>
 <text y="152.68" fill="#58a6ff" font-weight="700"><tspan x="652.2">▶</tspan></text>
 <path d="M736.20 147.95L736.20 138.50M736.20 147.95L736.20 157.40" stroke="#4fd18b" stroke-width="1" stroke-linecap="square" fill="none" stroke-dasharray="1 2" opacity="0.55"/>
-<text y="152.68" fill="#4fd18b"><tspan x="778.2">●</tspan></text>
+<g color="#4fd18b"><circle cx="778.20" cy="148.90" r="4.14" fill="currentColor"/></g>
 <path d="M853.80 147.95L853.80 138.50M853.80 147.95L853.80 157.40" stroke="#6e7681" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M22.20 166.85L22.20 157.40M22.20 166.85L22.20 176.30" stroke="#6e7681" stroke-width="1" stroke-linecap="square" fill="none"/>
 <rect x="127.20" y="157.40" width="67.20" height="18.90" fill="#6e7681" opacity="0.55"/>
@@ -104,7 +104,7 @@
 <text y="190.48" fill="#4fd18b" font-weight="700"><tspan x="543.0">A</tspan></text>
 <path d="M547.20 185.75H732.00" stroke="#58a6ff" stroke-width="3" fill="none"/>
 <text y="190.48" fill="#4fd18b" font-weight="700"><tspan x="736.2">A</tspan></text>
-<text y="190.48" fill="#4fd18b"><tspan x="778.2">●</tspan></text>
+<g color="#4fd18b"><circle cx="778.20" cy="186.70" r="4.14" fill="currentColor"/></g>
 <path d="M853.80 185.75L853.80 176.30M853.80 185.75L853.80 195.20" stroke="#6e7681" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M22.20 204.65L22.20 195.20M22.20 204.65L22.20 214.10" stroke="#6e7681" stroke-width="1" stroke-linecap="square" fill="none"/>
 <rect x="219.60" y="209.38" width="8.40" height="4.73" fill="#ff6b6b"/>
@@ -152,7 +152,7 @@
 <text y="247.18" fill="#4fd18b" font-weight="700"><tspan x="349.8">A</tspan></text>
 <path d="M354.00 242.45H732.00" stroke="#af87ff" stroke-width="3" fill="none"/>
 <text y="247.18" fill="#4fd18b" font-weight="700"><tspan x="736.2">A</tspan></text>
-<text y="247.18" fill="#4fd18b"><tspan x="778.2">●</tspan></text>
+<g color="#4fd18b"><circle cx="778.20" cy="243.40" r="4.14" fill="currentColor"/></g>
 <path d="M853.80 242.45L853.80 233.00M853.80 242.45L853.80 251.90" stroke="#6e7681" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M22.20 261.35L22.20 251.90M22.20 261.35L22.20 270.80" stroke="#6e7681" stroke-width="1" stroke-linecap="square" fill="none"/>
 <rect x="219.60" y="261.35" width="8.40" height="9.45" fill="#f2c14e"/>
@@ -172,7 +172,7 @@
 <path d="M354.00 280.25H648.00" stroke="#af87ff" stroke-width="3" fill="none"/>
 <text y="284.98" fill="#af87ff" font-weight="700"><tspan x="652.2">▶</tspan></text>
 <path d="M736.20 280.25L736.20 270.80M736.20 280.25L736.20 289.70" stroke="#4fd18b" stroke-width="1" stroke-linecap="square" fill="none" stroke-dasharray="1 2" opacity="0.55"/>
-<text y="284.98" fill="#4fd18b"><tspan x="778.2">●</tspan></text>
+<g color="#4fd18b"><circle cx="778.20" cy="281.19" r="4.14" fill="currentColor"/></g>
 <path d="M853.80 280.25L853.80 270.80M853.80 280.25L853.80 289.70" stroke="#6e7681" stroke-width="1" stroke-linecap="square" fill="none"/>
 <path d="M22.20 299.15L22.20 289.70M22.20 299.15L22.20 308.60" stroke="#6e7681" stroke-width="1" stroke-linecap="square" fill="none"/>
 <rect x="127.20" y="289.70" width="420.00" height="18.90" fill="#6e7681" opacity="0.55"/>
@@ -259,7 +259,7 @@
 <text y="455.08" fill="#58a6ff"><tspan x="106.2">▶</tspan></text>
 <text y="455.08" fill="#c9d1d9" font-weight="700"><tspan x="123.0">c</tspan><tspan x="131.4">h</tspan><tspan x="139.8">r</tspan><tspan x="148.2">1</tspan><tspan x="156.6">7</tspan></text>
 <text y="455.08" fill="#c9d1d9"><tspan x="165.0">:</tspan><tspan x="173.4">7</tspan><tspan x="181.8">,</tspan><tspan x="190.2">6</tspan><tspan x="198.6">7</tspan><tspan x="207.0">3</tspan><tspan x="215.4">,</tspan><tspan x="223.8">9</tspan><tspan x="232.2">9</tspan><tspan x="240.6">0</tspan></text>
-<text y="455.08" fill="#4fd18b"><tspan x="299.4">●</tspan></text>
+<g color="#4fd18b"><circle cx="299.40" cy="451.30" r="4.14" fill="currentColor"/></g>
 <text y="455.08" fill="#6e7681"><tspan x="307.8">6</tspan><tspan x="316.2">0</tspan></text>
 <text y="455.08" fill="#c9d1d9"><tspan x="341.4">2</tspan><tspan x="349.8">8</tspan><tspan x="358.2">9</tspan><tspan x="366.6">M</tspan></text>
 <text y="455.08" fill="#6e7681"><tspan x="400.2">N</tspan><tspan x="408.6">M</tspan></text>
@@ -282,7 +282,7 @@
 <path d="M102.00 469.25H110.40" stroke="#58a6ff" stroke-width="1" fill="none"/>
 <text y="473.98" fill="#c9d1d9" font-weight="700"><tspan x="123.0">c</tspan><tspan x="131.4">h</tspan><tspan x="139.8">r</tspan><tspan x="148.2">1</tspan><tspan x="156.6">7</tspan></text>
 <text y="473.98" fill="#c9d1d9"><tspan x="165.0">:</tspan><tspan x="173.4">7</tspan><tspan x="181.8">,</tspan><tspan x="190.2">6</tspan><tspan x="198.6">7</tspan><tspan x="207.0">4</tspan><tspan x="215.4">,</tspan><tspan x="223.8">0</tspan><tspan x="232.2">3</tspan><tspan x="240.6">8</tspan></text>
-<text y="473.98" fill="#4fd18b"><tspan x="299.4">●</tspan></text>
+<g color="#4fd18b"><circle cx="299.40" cy="470.20" r="4.14" fill="currentColor"/></g>
 <text y="473.98" fill="#6e7681"><tspan x="307.8">6</tspan><tspan x="316.2">0</tspan></text>
 <text y="473.98" fill="#c9d1d9"><tspan x="341.4">2</tspan><tspan x="349.8">8</tspan><tspan x="358.2">9</tspan><tspan x="366.6">M</tspan></text>
 <text y="473.98" fill="#6e7681"><tspan x="400.2">N</tspan><tspan x="408.6">M</tspan></text>
@@ -307,7 +307,7 @@
 <path d="M102.00 507.05H110.40" stroke="#af87ff" stroke-width="1" fill="none"/>
 <text y="511.78" fill="#c9d1d9" font-weight="700"><tspan x="123.0">c</tspan><tspan x="131.4">h</tspan><tspan x="139.8">r</tspan><tspan x="148.2">1</tspan><tspan x="156.6">7</tspan></text>
 <text y="511.78" fill="#c9d1d9"><tspan x="165.0">:</tspan><tspan x="173.4">7</tspan><tspan x="181.8">,</tspan><tspan x="190.2">6</tspan><tspan x="198.6">7</tspan><tspan x="207.0">4</tspan><tspan x="215.4">,</tspan><tspan x="223.8">0</tspan><tspan x="232.2">3</tspan><tspan x="240.6">8</tspan></text>
-<text y="511.78" fill="#4fd18b"><tspan x="299.4">●</tspan></text>
+<g color="#4fd18b"><circle cx="299.40" cy="508.00" r="4.14" fill="currentColor"/></g>
 <text y="511.78" fill="#6e7681"><tspan x="307.8">6</tspan><tspan x="316.2">0</tspan></text>
 <text y="511.78" fill="#c9d1d9"><tspan x="341.4">2</tspan><tspan x="349.8">8</tspan><tspan x="358.2">9</tspan><tspan x="366.6">M</tspan></text>
 <text y="511.78" fill="#6e7681"><tspan x="400.2">N</tspan><tspan x="408.6">M</tspan></text>
@@ -327,7 +327,7 @@
 <text y="530.67" fill="#af87ff"><tspan x="106.2">▶</tspan></text>
 <text y="530.67" fill="#c9d1d9" font-weight="700"><tspan x="123.0">c</tspan><tspan x="131.4">h</tspan><tspan x="139.8">r</tspan><tspan x="148.2">1</tspan><tspan x="156.6">7</tspan></text>
 <text y="530.67" fill="#c9d1d9"><tspan x="165.0">:</tspan><tspan x="173.4">7</tspan><tspan x="181.8">,</tspan><tspan x="190.2">6</tspan><tspan x="198.6">7</tspan><tspan x="207.0">3</tspan><tspan x="215.4">,</tspan><tspan x="223.8">9</tspan><tspan x="232.2">9</tspan><tspan x="240.6">0</tspan></text>
-<text y="530.67" fill="#4fd18b"><tspan x="299.4">●</tspan></text>
+<g color="#4fd18b"><circle cx="299.40" cy="526.89" r="4.14" fill="currentColor"/></g>
 <text y="530.67" fill="#6e7681"><tspan x="307.8">6</tspan><tspan x="316.2">0</tspan></text>
 <text y="530.67" fill="#c9d1d9"><tspan x="341.4">2</tspan><tspan x="349.8">8</tspan><tspan x="358.2">9</tspan><tspan x="366.6">M</tspan></text>
 <text y="530.67" fill="#6e7681"><tspan x="400.2">N</tspan><tspan x="408.6">M</tspan></text>

@@ -72,6 +72,7 @@ fn line(symbol: &str) -> Option<([bool; 4], f64, Option<&'static str>)> {
         "┄" => ("1100", 1.0, Some("2 2")),
         "┈" => ("1100", 1.0, Some("1 2")),
         "┊" => ("0011", 1.0, Some("1 2")),
+        "╌" => ("1100", 1.0, Some("3 2")),
         _ => return None,
     };
     let mut on = [false; 4];
@@ -79,6 +80,89 @@ fn line(symbol: &str) -> Option<([bool; 4], f64, Option<&'static str>)> {
         *arm = bit == b'1';
     }
     Some((on, stroke, dash))
+}
+
+/// Symbols that monospace fonts often lack, drawn as shapes in the cell at (`x0`, `top`).
+fn shape(symbol: &str, x0: f64, top: f64) -> Option<String> {
+    let (w, h) = (CELL_W, CELL_H);
+    let (cx, cy) = (x0 + w / 2.0, top + h * 0.55);
+    let r = FONT * 0.26;
+    let polygon = |points: &[(f64, f64)], filled: bool| {
+        let points: Vec<String> = points
+            .iter()
+            .map(|(px, py)| format!("{px:.2},{py:.2}"))
+            .collect();
+        let paint = if filled {
+            "fill=\"currentColor\""
+        } else {
+            "fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\""
+        };
+        format!(r#"<polygon points="{}" {paint}/>"#, points.join(" "))
+    };
+    let pie = |wedge: &str| {
+        format!(
+            r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="{r:.2}" fill="none" stroke="currentColor"/>{wedge}"#
+        )
+    };
+    let (y1, y2) = (cy - h * 0.2, cy + h * 0.2);
+    let bar = [
+        (x0 + 0.35 * w, y1),
+        (x0 + 0.95 * w, y1),
+        (x0 + 0.65 * w, y2),
+        (x0 + 0.05 * w, y2),
+    ];
+    Some(match symbol {
+        "○" => pie(""),
+        "●" => format!(
+            r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="{:.2}" fill="currentColor"/>"#,
+            r + 0.5
+        ),
+        "◔" => pie(&format!(
+            r#"<path d="M{cx:.2} {cy:.2}V{:.2}A{r:.2} {r:.2} 0 0 1 {:.2} {cy:.2}Z" fill="currentColor"/>"#,
+            cy - r,
+            cx + r
+        )),
+        "◑" => pie(&format!(
+            r#"<path d="M{cx:.2} {:.2}A{r:.2} {r:.2} 0 0 1 {cx:.2} {:.2}Z" fill="currentColor"/>"#,
+            cy - r,
+            cy + r
+        )),
+        "◕" => pie(&format!(
+            r#"<path d="M{cx:.2} {cy:.2}V{:.2}A{r:.2} {r:.2} 0 1 1 {:.2} {cy:.2}Z" fill="currentColor"/>"#,
+            cy - r,
+            cx - r
+        )),
+        "▰" => polygon(&bar, true),
+        "▱" => polygon(&bar, false),
+        "▾" => polygon(
+            &[
+                (cx - 0.3 * w, cy - 0.12 * h),
+                (cx + 0.3 * w, cy - 0.12 * h),
+                (cx, cy + 0.12 * h),
+            ],
+            true,
+        ),
+        "◁" => polygon(
+            &[
+                (x0 + 0.15 * w, cy),
+                (x0 + 0.85 * w, cy - 0.22 * h),
+                (x0 + 0.85 * w, cy + 0.22 * h),
+            ],
+            false,
+        ),
+        "⋯" => {
+            let mut dots = String::new();
+            for f in [0.2, 0.5, 0.8] {
+                let _ = write!(
+                    dots,
+                    r#"<circle cx="{:.2}" cy="{cy:.2}" r="0.9" fill="currentColor"/>"#,
+                    x0 + f * w
+                );
+            }
+            dots
+        }
+        _ => return None,
+    })
 }
 
 fn xterm(n: u8) -> String {
@@ -244,6 +328,11 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
                 );
                 continue;
             }
+            if let Some(shape) = shape(&cell.symbol, col(x), top) {
+                let _ = writeln!(out, r#"<g color="{fg}"{dim}>{shape}</g>"#);
+                x += 1;
+                continue;
+            }
             if let Some((arms, stroke, dash)) = line(&cell.symbol) {
                 let cy = top + CELL_H / 2.0;
                 if dash.is_none() && arms == [true, true, false, false] {
@@ -290,6 +379,7 @@ pub fn document(canvas: &Canvas, title: &str) -> String {
                 && cells[x].symbol != " "
                 && block(&cells[x].symbol).is_none()
                 && line(&cells[x].symbol).is_none()
+                && shape(&cells[x].symbol, 0.0, 0.0).is_none()
             {
                 let glyph = &cells[x];
                 if !glyph.symbol.is_empty() {
@@ -389,6 +479,14 @@ mod tests {
         );
         assert!(svg.contains(r##"fill="#58a6ff"/>"##));
         assert!(svg.contains(&format!(r#" fill="{BG}"><tspan"#)));
+    }
+
+    #[test]
+    fn glyphs_fonts_often_lack_become_shapes() {
+        let svg = document(&canvas("▰▱◔⋯", Style::new().fg(Color::Green)), "t");
+        assert!(!svg.contains("<tspan"));
+        assert_eq!(svg.matches(r##"<g color="#4fd18b">"##).count(), 4);
+        assert_eq!(svg.matches("<polygon").count(), 2);
     }
 
     #[test]
