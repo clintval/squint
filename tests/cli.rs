@@ -166,7 +166,8 @@ fn family_names_and_places_link_to_igv() {
     let out = squint()
         .env("HOME", home.path())
         .env("XDG_CONFIG_HOME", home.path().join(".config"))
-        .env_remove("SQUINT_IGV")
+        .env("XDG_CACHE_HOME", home.path().join(".cache"))
+        .env("SQUINT_IGV", "http")
         .args([
             "--links",
             "always",
@@ -181,9 +182,16 @@ fn family_names_and_places_link_to_igv() {
         .stdout
         .clone();
     let out = String::from_utf8(out).unwrap();
-    let link = "\u{1b}]8;;http://localhost:60151/goto?locus=chr7:980-1169\u{1b}\\";
-    assert!(out.contains(&format!("{link}MI 7")), "{out}");
-    assert!(out.contains(&format!("{link}chr7:1,000")), "{out}");
+    let line = out.lines().find(|l| l.contains("MI 7")).expect(&out);
+    let prefix = "\u{1b}]8;;http://localhost:60151/load?file=";
+    let file = &line[prefix.len()..line.find("&locus=").unwrap()];
+    assert!(
+        line.starts_with(prefix) && Path::new(file).exists(),
+        "{line}"
+    );
+    let link = format!("{prefix}{file}&locus=chr7:980-1169&merge=true\u{1b}\\");
+    assert!(line.contains(&format!("{link}MI 7")), "{line}");
+    assert!(line.contains(&format!("{link}chr7:1,000")), "{line}");
 }
 
 #[test]
@@ -474,12 +482,13 @@ fn arrowheads_survive_clips_and_mismatches() {
 }
 
 #[test]
-fn links_open_the_input_in_igv() {
+fn links_load_a_snippet_of_input_igv_cannot_load() {
     let path = data("pair-overlap.sam");
     let home = tempfile::tempdir().unwrap();
     let out = squint()
         .env("HOME", home.path())
         .env("XDG_CONFIG_HOME", home.path().join(".config"))
+        .env("XDG_CACHE_HOME", home.path().join(".cache"))
         .env_remove("SQUINT_IGV")
         .args([
             "--links",
@@ -494,14 +503,80 @@ fn links_open_the_input_in_igv() {
         .stdout
         .clone();
     let out = String::from_utf8(out).unwrap();
-    assert!(out.contains("\u{1b}]8;;http://localhost:60151/goto?locus=chr7:55191680-"));
+    let prefix = "\u{1b}]8;;http://localhost:60151/load?file=";
+    let start = out.find(prefix).expect(&out) + prefix.len();
+    let file = &out[start..start + out[start..].find('&').unwrap()];
+    let file = Path::new(file);
+    assert_eq!(file.extension().and_then(|e| e.to_str()), Some("bam"));
+    assert!(file.starts_with(home.path()), "{}", file.display());
+    assert!(file.exists() && file.with_extension("bam.csi").exists());
+    assert!(out[start..].starts_with(&format!("{}&locus=chr7:55191680-", file.display())));
     assert!(out.contains("\u{1b}]8;;\u{1b}\\"));
+}
+
+#[test]
+fn snippets_can_be_turned_off() {
+    let path = data("pair-overlap.sam");
+    let home = tempfile::tempdir().unwrap();
+    let out = squint()
+        .env("HOME", home.path())
+        .env("XDG_CACHE_HOME", home.path().join(".cache"))
+        .env("SQUINT_IGV", "http")
+        .env("SQUINT_SNIPPETS", "off")
+        .args([
+            "--links",
+            "always",
+            "--color",
+            "never",
+            path.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    assert!(
+        out.contains("\u{1b}]8;;http://localhost:60151/goto?locus=chr7:55191680-"),
+        "{out}"
+    );
+    assert!(!out.contains("load?file="), "{out}");
+    assert!(!home.path().join("Library").exists() && !home.path().join(".cache").exists());
+}
+
+#[test]
+fn links_load_an_indexed_input_itself() {
+    let path = data("indexed/reads.bam");
+    let home = tempfile::tempdir().unwrap();
+    let out = squint()
+        .env("HOME", home.path())
+        .env("XDG_CACHE_HOME", home.path().join(".cache"))
+        .env("SQUINT_IGV", "http")
+        .args([
+            "--links",
+            "always",
+            "--color",
+            "never",
+            path.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let out = String::from_utf8(out).unwrap();
+    let file = fs::canonicalize(&path).unwrap();
+    assert!(
+        out.contains(&format!("load?file={}&", file.display())),
+        "{out}"
+    );
 }
 
 fn links(home: &Path, var: Option<&str>) -> String {
     let mut cmd = squint();
     cmd.env("HOME", home)
         .env("XDG_CONFIG_HOME", home.join(".config"))
+        .env("XDG_CACHE_HOME", home.join(".cache"))
         .env_remove("SQUINT_IGV");
     if let Some(var) = var {
         cmd.env("SQUINT_IGV", var);
@@ -538,18 +613,18 @@ fn links_go_through_igvlink_when_it_handles_igv_links() {
         .unwrap();
     }
     if cfg!(unix) {
-        assert!(links(home.path(), None).contains("\u{1b}]8;;igv://goto?locus=chr7:55191680-"));
+        assert!(links(home.path(), None).contains("\u{1b}]8;;igv://load?file="));
     }
-    assert!(links(home.path(), Some("http")).contains("\u{1b}]8;;http://localhost:60151/goto?"));
+    assert!(
+        links(home.path(), Some("http")).contains("\u{1b}]8;;http://localhost:60151/load?file=")
+    );
 }
 
 #[test]
 fn squint_igv_picks_igvlink_links_without_igvlink_here() {
     let home = tempfile::tempdir().unwrap();
-    assert!(
-        links(home.path(), Some("igvlink")).contains("\u{1b}]8;;igv://goto?locus=chr7:55191680-")
-    );
-    assert!(links(home.path(), Some("IGVLINK")).contains("\u{1b}]8;;igv://goto?"));
+    assert!(links(home.path(), Some("igvlink")).contains("\u{1b}]8;;igv://load?file="));
+    assert!(links(home.path(), Some("IGVLINK")).contains("\u{1b}]8;;igv://load?file="));
 }
 
 #[test]

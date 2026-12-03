@@ -16,6 +16,7 @@ pub mod mods;
 pub mod oneline;
 pub mod record;
 pub mod region;
+pub mod snippet;
 pub mod svg;
 pub mod template;
 pub mod values;
@@ -105,6 +106,21 @@ pub fn run(args: &Args) -> Result<()> {
             let templates = region::templates(&mut fetcher, &args.regions, args.limit)?;
             (header, Box::new(templates.into_iter().map(Ok)))
         };
+    let igv = match args.links {
+        _ if args.svg.is_some() => None,
+        When::Never => None,
+        When::Auto if !io::stdout().is_terminal() => None,
+        _ => Some(igv::Igv {
+            file: igv::source(&args.input, &header.programs_lines),
+            genome: igv::genome(&header.lengths, &header.assemblies),
+            scheme: igv::Scheme::detect(),
+        }),
+    };
+    let snippets = igv
+        .as_ref()
+        .filter(|igv| igv.file.is_none())
+        .and_then(|_| snippet::Snippets::new(&header.text))
+        .map(std::sync::Arc::new);
     let opts = view::Options {
         width: width(args.width),
         tags: args.tags.clone(),
@@ -114,16 +130,8 @@ pub fn run(args: &Args) -> Result<()> {
         lengths: header.lengths.clone(),
         bases: args.bases,
         at: args.at.clone(),
-        igv: match args.links {
-            _ if args.svg.is_some() => None,
-            When::Never => None,
-            When::Auto if !io::stdout().is_terminal() => None,
-            _ => Some(igv::Igv {
-                file: igv::source(&args.input, &header.programs_lines),
-                genome: igv::genome(&header.lengths, &header.assemblies),
-                scheme: igv::Scheme::detect(),
-            }),
-        },
+        igv,
+        snippets,
     };
     let mut output = match args.svg {
         Some(_) => Output::Image(Canvas::new(opts.width)),

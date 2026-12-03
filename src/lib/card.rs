@@ -219,6 +219,7 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
         mod_threshold: opts.mod_threshold,
         lengths: std::collections::HashMap::new(),
         igv: None,
+        snippets: None,
         bases: false,
         at: Vec::new(),
     }

@@ -1,6 +1,8 @@
 //! The template view: reads on a shared reference axis, then records and tags.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 use ratatui_core::style::{Color, Style};
 use unicode_width::UnicodeWidthStr;
@@ -17,6 +19,7 @@ use crate::glyphs::{
 use crate::igv::Igv;
 use crate::layout::{BREAK, Panel, Placed, SV_MIN, panels, tick_step};
 use crate::record::{Kind, Mate, Op, Record, flags};
+use crate::snippet::Snippets;
 use crate::template::{Orientation, Template};
 use crate::values::{self, Spans};
 
@@ -44,6 +47,8 @@ pub struct Options {
     pub lengths: HashMap<String, u64>,
     /// Link loci to IGV desktop when set.
     pub igv: Option<Igv>,
+    /// Where links write the records they open, when IGV cannot load the input.
+    pub snippets: Option<Arc<Snippets>>,
     /// Draw each read base by base below the overview.
     pub bases: bool,
     /// A reference position to mark through the drawing and report per record.
@@ -51,6 +56,22 @@ pub struct Options {
 }
 
 impl Options {
+    /// The links for `records`, loading a snippet of them when IGV cannot load the input.
+    pub fn igv_for(&self, records: &[&Record]) -> Option<Cow<'_, Igv>> {
+        let igv = self.igv.as_ref()?;
+        let path = match (&igv.file, &self.snippets) {
+            (None, Some(snippets)) => snippets.bam(records),
+            _ => None,
+        };
+        Some(match path {
+            Some(path) => Cow::Owned(Igv {
+                file: Some(path.to_string_lossy().into_owned()),
+                ..igv.clone()
+            }),
+            None => Cow::Borrowed(igv),
+        })
+    }
+
     pub fn dictionary(&self) -> &'static Dictionary {
         Dictionary::builtin()
     }
@@ -194,7 +215,8 @@ pub fn template(t: &Template, opts: &Options) -> Canvas {
         &vec![(t.name.clone(), bold())],
         &with_problems(summary(t, orientation), &problems),
     );
-    if let Some(igv) = &opts.igv {
+    let records: Vec<&Record> = t.records.iter().collect();
+    if let Some(igv) = opts.igv_for(&records) {
         let loci = crate::igv::loci(t);
         if !loci.is_empty() {
             cv.link(top, 3, 2 + t.name.width(), igv.url_many(&loci));
@@ -949,6 +971,8 @@ pub(crate) fn record_rows(cv: &mut Canvas, rows: &[Row], opts: &Options) {
             })
         })
         .unwrap_or(DETAILS[DETAILS.len() - 1]);
+    let records: Vec<&Record> = rows.iter().map(|row| row.record).collect();
+    let igv = opts.igv_for(&records);
     for row in rows {
         if row.rule {
             crate::frame::rule(cv);
@@ -957,7 +981,7 @@ pub(crate) fn record_rows(cv: &mut Canvas, rows: &[Row], opts: &Options) {
             let y = cv.row();
             spans(cv, y, 2, heading);
         }
-        record_row(cv, row, width, opts.igv.as_ref(), detail, columns);
+        record_row(cv, row, width, igv.as_deref(), detail, columns);
     }
 }
 
