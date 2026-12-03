@@ -114,10 +114,13 @@ struct Cli {
     #[arg(long, verbatim_doc_comment)]
     oneline: bool,
 
+    #[allow(clippy::doc_markdown)]
     /// Show tags: `--tags` for every tag, `--tags=CB,RX` for only those.
     ///
     /// Asking for a tag also brings in its family, such as CY for CB and ML for MM.
-    /// Unmapped templates always show their tags.
+    /// Unmapped templates always show their tags. A JSON value too wide for its
+    /// line spreads over up to 12 indented lines; set SQUINT_JSON_LINES to change
+    /// that limit, or to 1 to keep it on one clipped line.
     #[arg(
         long,
         value_name = "TAG",

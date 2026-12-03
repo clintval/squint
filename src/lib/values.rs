@@ -112,11 +112,32 @@ fn json_value(value: &serde_json::Value, out: &mut Spans) {
     }
 }
 
+/// The variable that sets the most lines a JSON value spreads over.
+pub const JSON_LINES_VAR: &str = "SQUINT_JSON_LINES";
+
 /// The most lines a JSON value spreads over before the rest is counted.
 const JSON_LINES: usize = 12;
 
+/// The JSON line limit from `value`, the variable's text, or the default.
+fn json_limit(value: Option<&str>) -> usize {
+    value
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(JSON_LINES)
+}
+
 /// `field` as indented JSON lines, when it is a JSON object or array too wide for `width` columns.
 pub fn json_lines(field: &Field, render: Render, width: usize) -> Option<Vec<Spans>> {
+    static LIMIT: std::sync::LazyLock<usize> =
+        std::sync::LazyLock::new(|| json_limit(std::env::var(JSON_LINES_VAR).ok().as_deref()));
+    json_lines_within(field, render, width, *LIMIT)
+}
+
+fn json_lines_within(
+    field: &Field,
+    render: Render,
+    width: usize,
+    limit: usize,
+) -> Option<Vec<Spans>> {
     let json = render == Render::Json
         || (render == Render::Other && field.kind == 'Z' && field.value.starts_with(['{', '[']));
     if !json {
@@ -125,14 +146,14 @@ pub fn json_lines(field: &Field, render: Render, width: usize) -> Option<Vec<Spa
     let value = serde_json::from_str::<serde_json::Value>(&field.value).ok()?;
     let mut flat = Vec::new();
     json_value(&value, &mut flat);
-    if !(value.is_object() || value.is_array()) || spans_width(&flat) <= width {
+    if limit < 2 || !(value.is_object() || value.is_array()) || spans_width(&flat) <= width {
         return None;
     }
     let mut lines = Vec::new();
     pretty(&value, 0, Vec::new(), "", width, &mut lines);
-    if lines.len() > JSON_LINES {
-        let more = lines.len() - (JSON_LINES - 1);
-        lines.truncate(JSON_LINES - 1);
+    if lines.len() > limit {
+        let more = lines.len() - (limit - 1);
+        lines.truncate(limit - 1);
         lines.push(vec![(format!("… {more} more lines"), faint())]);
     }
     Some(lines.into_iter().map(|line| fit(line, width)).collect())
@@ -448,6 +469,12 @@ mod tests {
             )
             .is_none()
         );
+        let lines = json_lines_within(&field("XJ", 'Z', &long), Render::Other, 20, 3).unwrap();
+        assert_eq!(text(&lines[2]), "… 40 more lines");
+        assert!(json_lines_within(&zs, Render::Json, 40, 1).is_none());
+        assert_eq!(json_limit(Some(" 30 ")), 30);
+        assert_eq!(json_limit(Some("lots")), JSON_LINES);
+        assert_eq!(json_limit(None), JSON_LINES);
     }
 
     #[test]
