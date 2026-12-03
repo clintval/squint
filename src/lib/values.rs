@@ -112,6 +112,107 @@ fn json_value(value: &serde_json::Value, out: &mut Spans) {
     }
 }
 
+/// The variable that sets the most lines a JSON value spreads over.
+pub const JSON_LINES_VAR: &str = "SQUINT_JSON_LINES";
+
+/// The most lines a JSON value spreads over before the rest is counted.
+const JSON_LINES: usize = 40;
+
+/// The JSON line limit from `value`, the variable's text, or the default.
+fn json_limit(value: Option<&str>) -> usize {
+    value
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(JSON_LINES)
+}
+
+/// `field` as indented JSON lines, when it is a JSON object or array too wide for `width` columns.
+pub fn json_lines(field: &Field, render: Render, width: usize) -> Option<Vec<Spans>> {
+    static LIMIT: std::sync::LazyLock<usize> =
+        std::sync::LazyLock::new(|| json_limit(std::env::var(JSON_LINES_VAR).ok().as_deref()));
+    json_lines_within(field, render, width, *LIMIT)
+}
+
+fn json_lines_within(
+    field: &Field,
+    render: Render,
+    width: usize,
+    limit: usize,
+) -> Option<Vec<Spans>> {
+    let value = match (field.kind, render) {
+        ('B', Render::Other) => short_array(field)?,
+        ('Z', Render::Other) if field.value.starts_with(['{', '[']) => {
+            serde_json::from_str(&field.value).ok()?
+        }
+        (_, Render::Json) => serde_json::from_str(&field.value).ok()?,
+        _ => return None,
+    };
+    let mut flat = Vec::new();
+    json_value(&value, &mut flat);
+    if limit < 2 || !(value.is_object() || value.is_array()) || spans_width(&flat) <= width {
+        return None;
+    }
+    let mut lines = Vec::new();
+    pretty(&value, 0, Vec::new(), "", width, &mut lines);
+    if lines.len() > limit {
+        let more = lines.len() - (limit - 1);
+        lines.truncate(limit - 1);
+        lines.push(vec![(format!("… {more} more lines"), faint())]);
+    }
+    Some(lines.into_iter().map(|line| fit(line, width)).collect())
+}
+
+fn spans_width(spans: &Spans) -> usize {
+    spans.iter().map(|(t, _)| t.width()).sum()
+}
+
+/// Push `value` as lines indented by `indent`, the first after `lead`, each kept on
+/// one line when it fits.
+fn pretty(
+    value: &serde_json::Value,
+    indent: usize,
+    lead: Spans,
+    end: &str,
+    width: usize,
+    lines: &mut Vec<Spans>,
+) {
+    let punct = faint();
+    let mut line = lead;
+    let mut flat = Vec::new();
+    json_value(value, &mut flat);
+    let children: Vec<(Option<&String>, &serde_json::Value)> = match value {
+        serde_json::Value::Object(map) => map.iter().map(|(k, v)| (Some(k), v)).collect(),
+        serde_json::Value::Array(items) => items.iter().map(|v| (None, v)).collect(),
+        _ => Vec::new(),
+    };
+    if children.is_empty() || spans_width(&line) + spans_width(&flat) + end.len() <= width {
+        line.extend(flat);
+        line.push((end.to_string(), punct));
+        lines.push(line);
+        return;
+    }
+    let (open, close) = if value.is_object() {
+        ("{", "}")
+    } else {
+        ("[", "]")
+    };
+    line.push((open.to_string(), punct));
+    lines.push(line);
+    let pad = " ".repeat(indent + 2);
+    for (i, (key, child)) in children.iter().enumerate() {
+        let mut lead = vec![(pad.clone(), plain())];
+        if let Some(key) = key {
+            lead.push((format!("{key:?}"), bold().fg(Color::Blue)));
+            lead.push((": ".into(), punct));
+        }
+        let comma = if i + 1 < children.len() { "," } else { "" };
+        pretty(child, indent + 2, lead, comma, width, lines);
+    }
+    lines.push(vec![
+        (" ".repeat(indent), plain()),
+        (format!("{close}{end}"), punct),
+    ]);
+}
+
 fn number(n: f64) -> serde_json::Value {
     if n.fract() == 0.0 && n.abs() < 1e15 {
         // Whole and well inside i64, so the conversion is exact.
@@ -122,22 +223,30 @@ fn number(n: f64) -> serde_json::Value {
     }
 }
 
-fn array(field: &Field, width: usize) -> Spans {
+/// A short array as JSON, keyed when its positions have a fixed meaning.
+fn short_array(field: &Field) -> Option<serde_json::Value> {
     let nums = field.array();
-    if nums.len() <= SHORT_ARRAY {
-        let value = match array_keys(&field.tag, nums.len()) {
-            Some(keys) => serde_json::Value::Object(
-                keys.into_iter()
-                    .zip(&nums)
-                    .map(|(k, &n)| (k.to_string(), number(n)))
-                    .collect(),
-            ),
-            None => serde_json::Value::Array(nums.iter().map(|&n| number(n)).collect()),
-        };
+    if nums.len() > SHORT_ARRAY {
+        return None;
+    }
+    Some(match array_keys(&field.tag, nums.len()) {
+        Some(keys) => serde_json::Value::Object(
+            keys.into_iter()
+                .zip(&nums)
+                .map(|(k, &n)| (k.to_string(), number(n)))
+                .collect(),
+        ),
+        None => serde_json::Value::Array(nums.iter().map(|&n| number(n)).collect()),
+    })
+}
+
+fn array(field: &Field, width: usize) -> Spans {
+    if let Some(value) = short_array(field) {
         let mut out = Vec::new();
         json_value(&value, &mut out);
         return out;
     }
+    let nums = field.array();
     let mut out = vec![(format!("{}× ", thousands_short(nums.len())), faint())];
     let room = width.saturating_sub(out[0].0.width()).max(1);
     let (lo, hi) = nums
@@ -321,6 +430,69 @@ mod tests {
             text(&value(&bx, Render::Other, 80, Color::Blue)),
             "[21, 20]"
         );
+    }
+
+    #[test]
+    fn wide_json_spreads_over_indented_lines() {
+        let zs = field(
+            "ZS",
+            'Z',
+            r#"{"v":1,"outcome":"assigned","barcodes":["ACGT","TTAG"],"sub":{"a":null,"b":[1,2]}}"#,
+        );
+        assert!(json_lines(&zs, Render::Json, 200).is_none());
+        let lines: Vec<String> = json_lines(&zs, Render::Json, 40)
+            .unwrap()
+            .iter()
+            .map(text)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "{",
+                r#"  "v": 1,"#,
+                r#"  "outcome": "assigned","#,
+                r#"  "barcodes": ["ACGT", "TTAG"],"#,
+                r#"  "sub": {"a": null, "b": [1, 2]}"#,
+                "}",
+            ]
+        );
+        let long = format!(
+            "[{}]",
+            (0..40)
+                .map(|i| format!("\"read{i:02}\""))
+                .collect::<Vec<_>>()
+                .join(",")
+        );
+        let lines: Vec<String> = json_lines(&field("XJ", 'Z', &long), Render::Other, 20)
+            .unwrap()
+            .iter()
+            .map(text)
+            .collect();
+        assert_eq!(lines.len(), 40);
+        assert_eq!(lines[38], r#"  "read37","#);
+        assert_eq!(lines[39], "… 3 more lines");
+        assert!(
+            json_lines(
+                &field("XP", 'Z', "plain text that is long"),
+                Render::Other,
+                5
+            )
+            .is_none()
+        );
+        let lines = json_lines_within(&field("XJ", 'Z', &long), Render::Other, 20, 3).unwrap();
+        assert_eq!(text(&lines[2]), "… 40 more lines");
+        assert!(json_lines_within(&zs, Render::Json, 40, 1).is_none());
+        assert_eq!(json_limit(Some(" 30 ")), 30);
+        assert_eq!(json_limit(Some("lots")), JSON_LINES);
+        assert_eq!(json_limit(None), JSON_LINES);
+        let sn = field("sn", 'B', "f,13.96,20.3,14.1,9.8");
+        let lines: Vec<String> = json_lines(&sn, Render::Other, 20)
+            .unwrap()
+            .iter()
+            .map(text)
+            .collect();
+        assert_eq!(lines[1], r#"  "A": 13.96,"#);
+        assert!(json_lines(&sn, Render::Other, 60).is_none());
     }
 
     #[test]

@@ -255,12 +255,26 @@ fn tags(cv: &mut Canvas, r: &Record, opts: &Options) {
         } else {
             Color::Green
         };
-        let drawn = if render.is_sequence() {
-            values::fit(values::seq(&field.value, accent), room)
+        if let Some(lines) = values::json_lines(field, render, room) {
+            for (i, line) in lines.iter().enumerate() {
+                let y = if i == 0 { y } else { cv.row() };
+                spans(cv, y, VALUE_X, line);
+            }
+        } else if render.is_sequence() {
+            spans(
+                cv,
+                y,
+                VALUE_X,
+                &values::fit(values::seq(&field.value, accent), room),
+            );
         } else {
-            values::value(field, render, room, Color::Blue)
-        };
-        spans(cv, y, VALUE_X, &drawn);
+            spans(
+                cv,
+                y,
+                VALUE_X,
+                &values::value(field, render, room, Color::Blue),
+            );
+        }
         let group = opts.group(tag, field.kind);
         if last_group != Some(group) {
             last_group = Some(group);
