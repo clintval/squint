@@ -107,11 +107,12 @@ Options:
           Draw everything as one SVG image, styled like a terminal window.
           
           In a terminal that shows images, such as iTerm2, WezTerm, Kitty, Ghostty
-          or VS Code, the image appears inline; redirect to save the SVG markup.
+          or VS Code, it appears inline instead, one image per drawing; redirect to
+          save the SVG markup.
           
             auto    inline in such a terminal, markup otherwise
             markup  SVG markup, even in a terminal
-            inline  an inline image, even when piped
+            inline  inline images, even when piped
           
           For example: squint --svg 'in.bam' > 'in.svg'
 
@@ -211,8 +212,8 @@ Redirect it to a file to put a drawing in a README, a pull request or a paper:
 squint --svg 'in.bam' 'chr7:55,201,000' > 'egfr.svg'
 ```
 
-In a terminal that shows images, such as iTerm2, WezTerm, Kitty, Ghostty or VS Code, the same command previews the image inline, much like `imgcat`.
-Use `--svg=markup` to write the SVG to a terminal anyway, and `--svg=inline` to send the image even when piped.
+In a terminal that shows images, such as iTerm2, WezTerm, Kitty, Ghostty or VS Code, the same command previews the drawings inline as images, one per card, much like `imgcat`.
+Use `--svg=markup` to write the SVG to a terminal anyway, and `--svg=inline` to send the images even when piped.
 Inside tmux, inline images need `set -g allow-passthrough on`.
 
 Text is drawn as outlines of [Fira Code](https://github.com/tonsky/FiraCode), which is built into squint, so an image looks the same in every browser and viewer, and squint makes it offline on a machine with no fonts installed.

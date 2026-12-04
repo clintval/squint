@@ -147,6 +147,37 @@ impl Canvas {
         }
     }
 
+    /// Keep the first `rows` rows and return the rest as a new canvas.
+    #[must_use]
+    pub fn split_off(&mut self, rows: usize) -> Canvas {
+        let area = self.buffer.area;
+        let rows = u16::try_from(rows).unwrap_or(u16::MAX).min(area.height);
+        let part = |top: u16, height: u16| {
+            let mut buffer = Buffer::empty(Rect::new(0, 0, area.width, height));
+            for y in 0..height {
+                for x in 0..area.width {
+                    buffer[(x, y)] = self.buffer[(x, top + y)].clone();
+                }
+            }
+            Canvas {
+                buffer,
+                links: Vec::new(),
+            }
+        };
+        let mut kept = part(0, rows);
+        let mut rest = part(rows, area.height - rows);
+        let rows = usize::from(rows);
+        for (y, x0, x1, url) in self.links.drain(..) {
+            if y < rows {
+                kept.links.push((y, x0, x1, url));
+            } else {
+                rest.links.push((y - rows, x0, x1, url));
+            }
+        }
+        *self = kept;
+        rest
+    }
+
     /// The rows as text, with ANSI styles when `color` is on and OSC 8 hyperlinks
     /// wherever links were made; trailing spaces are dropped.
     pub fn render(&self, color: bool) -> String {
@@ -305,5 +336,18 @@ mod tests {
         let y = cv.row();
         cv.put(y, 2, "abcdef", Style::new());
         assert_eq!(cv.render(false), "  ab\n");
+    }
+
+    #[test]
+    fn split_off_moves_rows_and_links() {
+        let mut cv = Canvas::new(4);
+        for text in ["a", "b", "c"] {
+            let y = cv.row();
+            cv.put(y, 0, text, Style::new());
+        }
+        cv.link(2, 0, 0, "x".into());
+        let rest = cv.split_off(2);
+        assert_eq!(cv.render(false), "a\nb\n");
+        assert_eq!(rest.render(false), "\x1b]8;;x\x1b\\c\x1b]8;;\x1b\\\n");
     }
 }
