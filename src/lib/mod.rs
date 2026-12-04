@@ -139,8 +139,13 @@ pub fn run(args: &Args) -> Result<()> {
         igv,
         snippets,
     };
-    let mut output = match args.svg {
-        Some(_) => Output::Image(Canvas::new(opts.width)),
+    let mut output = match args.svg.map(protocol) {
+        Some(Some(protocol)) => Output::Inline {
+            drawing: Canvas::new(opts.width),
+            protocol,
+            each: !args.oneline,
+        },
+        Some(None) => Output::Markup(Canvas::new(opts.width)),
         None => Output::Text(use_color(args.color)),
     };
     let stdout = io::stdout();
@@ -187,6 +192,7 @@ pub fn run(args: &Args) -> Result<()> {
                 view::link_positions(&mut canvas, &records, &opts);
             }
             output.write(&mut out, &canvas)?;
+            output.flush(&mut out, opts.width, false)?;
             if args.limit.is_some_and(|limit| i + 1 >= limit) {
                 break;
             }
@@ -194,16 +200,9 @@ pub fn run(args: &Args) -> Result<()> {
         if args.oneline && families && drawn {
             output.write(&mut out, &family::legend(opts.width))?;
         }
-        if let (Output::Image(drawing), Some(mode)) = (&output, args.svg) {
-            let document = svg::document(drawing, "squint");
-            match protocol(mode) {
-                Some(protocol) => {
-                    let png = svg::png(&document, 2.0)?;
-                    let escape = image::escape(&png, opts.width, protocol, image::in_tmux());
-                    out.write_all(escape.as_bytes())?;
-                }
-                None => out.write_all(document.as_bytes())?,
-            }
+        output.flush(&mut out, opts.width, true)?;
+        if let Output::Markup(drawing) = &output {
+            out.write_all(svg::document(drawing, "squint").as_bytes())?;
         }
         out.flush()?;
         Ok(())
@@ -219,28 +218,56 @@ pub fn run(args: &Args) -> Result<()> {
     }
 }
 
-/// Where drawings go: straight out as text, or gathered into one image.
+/// The most rows in one inline image; taller images exceed what terminals will draw.
+const INLINE_ROWS: usize = 150;
+
+/// Where drawings go: straight out as text, gathered into one SVG, or out as inline images.
 enum Output {
     Text(bool),
-    Image(Canvas),
+    Markup(Canvas),
+    /// Images of at most [`INLINE_ROWS`] rows, one per drawing when `each` is set.
+    Inline {
+        drawing: Canvas,
+        protocol: image::Protocol,
+        each: bool,
+    },
 }
 
 impl Output {
     fn write(&mut self, out: &mut impl Write, canvas: &Canvas) -> io::Result<()> {
         match self {
             Output::Text(color) => out.write_all(canvas.render(*color).as_bytes()),
-            Output::Image(drawing) => {
+            Output::Markup(drawing) | Output::Inline { drawing, .. } => {
                 drawing.append(canvas);
                 Ok(())
             }
         }
     }
 
+    /// Write out inline images that are due, or every pending row when `last` is set.
+    fn flush(&mut self, out: &mut impl Write, columns: usize, last: bool) -> Result<()> {
+        let Output::Inline {
+            drawing,
+            protocol,
+            each,
+        } = self
+        else {
+            return Ok(());
+        };
+        while drawing.height() >= INLINE_ROWS || (last || *each) && drawing.height() > 0 {
+            let rest = drawing.split_off(INLINE_ROWS);
+            let png = svg::png(&svg::document(drawing, "squint"), 2.0)?;
+            out.write_all(image::escape(&png, columns, *protocol, image::in_tmux()).as_bytes())?;
+            *drawing = rest;
+        }
+        Ok(())
+    }
+
     /// The blank line between two drawings.
     fn gap(&mut self, out: &mut impl Write) -> io::Result<()> {
         match self {
-            Output::Text(_) => out.write_all(b"\n"),
-            Output::Image(drawing) => {
+            Output::Text(_) | Output::Inline { .. } => out.write_all(b"\n"),
+            Output::Markup(drawing) => {
                 drawing.row();
                 Ok(())
             }

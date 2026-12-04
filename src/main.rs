@@ -159,11 +159,12 @@ struct Cli {
     /// Draw everything as one SVG image, styled like a terminal window.
     ///
     /// In a terminal that shows images, such as iTerm2, WezTerm, Kitty, Ghostty
-    /// or VS Code, the image appears inline; redirect to save the SVG markup.
+    /// or VS Code, it appears inline instead, one image per drawing; redirect to
+    /// save the SVG markup.
     ///
     ///   auto    inline in such a terminal, markup otherwise
     ///   markup  SVG markup, even in a terminal
-    ///   inline  an inline image, even when piped
+    ///   inline  inline images, even when piped
     ///
     /// For example: squint --svg 'in.bam' > 'in.svg'
     #[arg(
