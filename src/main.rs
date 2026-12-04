@@ -99,11 +99,16 @@ struct Cli {
     /// Each template with a record in a region is drawn whole: its mate,
     /// supplementary alignments and placed unmapped mate are fetched from the
     /// index wherever they are.
-    #[arg(value_name = "REGION", verbatim_doc_comment)]
+    #[arg(value_name = "REGION", value_hint = clap::ValueHint::Other, verbatim_doc_comment)]
     region: Vec<String>,
 
     /// A region, as for REGION; repeat it for more.
-    #[arg(long = "region", value_name = "REGION", verbatim_doc_comment)]
+    #[arg(
+        long = "region",
+        value_name = "REGION",
+        value_hint = clap::ValueHint::Other,
+        verbatim_doc_comment
+    )]
     regions: Vec<String>,
 
     /// Indexed FASTA that CRAM records were compressed against.
