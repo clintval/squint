@@ -82,6 +82,14 @@ impl Canvas {
                 else {
                     continue;
                 };
+                // A run of colons, such as 2:0:8 or 12:30:45, is not a locus.
+                let chained = start > 0 && row[start - 1] == ':'
+                    || row
+                        .get(colon + 1 + digits)
+                        .is_some_and(|&c| c == ':' || c.is_ascii_alphanumeric());
+                if chained {
+                    continue;
+                }
                 let mut end = colon + digits;
                 while row[end] == ',' {
                     end -= 1;
@@ -92,7 +100,7 @@ impl Canvas {
                     .links
                     .iter()
                     .any(|(ly, x0, x1, _)| *ly == y && *x0 <= end && start <= *x1);
-                if let (Ok(pos), false, true) = (number.parse(), linked, known(&contig)) {
+                if let (Ok(pos @ 1..), false, true) = (number.parse(), linked, known(&contig)) {
                     out.push((y, start, end, contig, pos));
                 }
             }
@@ -263,7 +271,14 @@ mod tests {
         let y = cv.row();
         cv.put(y, 2, "chr7:1,070  T>G  nope:12", Style::default());
         cv.link(y, 2, 11, "x".into());
-        let found = cv.positions(|c| c.starts_with("chr"));
+        let y = cv.row();
+        cv.put(
+            y,
+            0,
+            "\"2:0:8\" chr2:0 chr3:5:9 at 12:30:45 chr5:9bp",
+            Style::default(),
+        );
+        let found = cv.positions(|c| c.starts_with("chr") || c == "2" || c == "12");
         assert_eq!(
             found,
             [
