@@ -50,7 +50,7 @@ fn complement(base: u8) -> u8 {
     }
 }
 
-/// Every modification track on `record`, keeping only the labels in `keep` when given.
+/// Every modification track on `record`, keeping only those whose label or MM code is in `keep`.
 pub fn tracks(record: &Record, keep: Option<&[String]>) -> Result<Vec<Track>, Dropped> {
     let Some(mm) = record.field("MM").or_else(|| record.field("Mm")) else {
         return Ok(Vec::new());
@@ -112,7 +112,11 @@ pub fn tracks(record: &Record, keep: Option<&[String]>) -> Result<Vec<Track>, Dr
                     continue;
                 };
                 let name = label(code);
-                if keep.is_some_and(|keep| !keep.iter().any(|k| k.eq_ignore_ascii_case(&name))) {
+                if keep.is_some_and(|keep| {
+                    !keep
+                        .iter()
+                        .any(|k| k == code || k.eq_ignore_ascii_case(&name))
+                }) {
                     continue;
                 }
                 let stored = if reverse { len - 1 - index } else { index };
@@ -144,6 +148,16 @@ mod tests {
         let sites: Vec<usize> = tracks[1].calls.iter().map(|c| c.0).collect();
         assert_eq!(sites, [1, 7]);
         assert!((tracks[1].calls[1].1 - 250.0 / 255.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn keeps_modifications_by_label_or_code() {
+        let record = Record::parse(ONT).unwrap();
+        for keep in ["5MC", "m"] {
+            let tracks = tracks(&record, Some(&[keep.to_string()])).unwrap();
+            let labels: Vec<&str> = tracks.iter().map(|t| t.label.as_str()).collect();
+            assert_eq!(labels, ["5mC"], "{keep}");
+        }
     }
 
     #[test]

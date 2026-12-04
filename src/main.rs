@@ -224,11 +224,15 @@ struct Cli {
     #[arg(short = 'n', long, value_name = "N", verbatim_doc_comment)]
     limit: Option<usize>,
 
-    /// Only these base modifications, such as 5mC or 6mA.
+    /// Only these base modifications, comma separated, such as --mods=5mC,5hmC.
+    ///
+    /// Names are 5mC, 5hmC, 5fC, 5caC, 4mC, 6mA, 8oxoG, 5hmU, 5fU, 5caU, inosine,
+    /// pseU and xao. The MM tag's own code works too, such as m for 5mC or 21839
+    /// for 4mC, and a code with no name is drawn as written.
     #[arg(long, value_name = "MOD", value_delimiter = ',', verbatim_doc_comment)]
     mods: Option<Vec<String>>,
 
-    /// Modification probability at or above which a call is drawn red.
+    /// Modification probability, from 0 to 1, at or above which a call is drawn red.
     #[arg(
         long,
         value_name = "P",
