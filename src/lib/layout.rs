@@ -5,6 +5,7 @@
 //! column, so lengths compare across breaks.
 
 use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
 
 use crate::mods;
 use crate::record::{Op, Record};
@@ -27,10 +28,25 @@ pub struct Panel {
 
 impl Panel {
     pub fn col(&self, pos: i64) -> usize {
-        let span = (self.hi - self.lo + 1).max(1);
-        let cols = i64::try_from(self.x1 - self.x0 + 1).unwrap_or(i64::MAX);
-        let offset = ((pos - self.lo) * cols / span).clamp(0, cols - 1);
-        self.x0 + usize::try_from(offset).unwrap_or(0)
+        self.at(self.offset(pos))
+    }
+
+    /// Every column from `lo` through `hi`, each base reaching the next base's column.
+    pub fn span(&self, lo: i64, hi: i64) -> RangeInclusive<usize> {
+        let last = self.offset(hi).max(self.offset(hi + 1) - 1);
+        self.col(lo)..=self.at(last)
+    }
+
+    fn cols(&self) -> i64 {
+        i64::try_from(self.x1 - self.x0 + 1).unwrap_or(i64::MAX)
+    }
+
+    fn offset(&self, pos: i64) -> i64 {
+        (pos - self.lo) * self.cols() / (self.hi - self.lo + 1).max(1)
+    }
+
+    fn at(&self, offset: i64) -> usize {
+        self.x0 + usize::try_from(offset.clamp(0, self.cols() - 1)).unwrap_or(0)
     }
 
     pub fn contains(&self, contig: &str, pos: i64) -> bool {
@@ -294,7 +310,9 @@ impl<'a> Placed<'a> {
                 Op::Match | Op::SoftClip => {
                     for (i, r) in (s.r0..=s.r1).enumerate() {
                         if let Some(&q) = quals.get(s.q0 + i) {
-                            per.entry(panel.col(r)).or_default().push(q);
+                            for c in panel.span(r, r) {
+                                per.entry(c).or_default().push(q);
+                            }
                         }
                     }
                 }
@@ -322,8 +340,7 @@ impl<'a> Placed<'a> {
         for s in &self.segments {
             let small_deletion = s.op == Op::Deletion && s.len < big;
             if s.op == Op::Match || small_deletion {
-                for r in s.r0..=s.r1 {
-                    let c = panel.col(r);
+                for c in (s.r0..=s.r1).flat_map(|r| panel.span(r, r)) {
                     *bases.entry(c).or_default() += 1;
                     if small_deletion {
                         *diffs.entry(c).or_default() += 1;
@@ -334,7 +351,9 @@ impl<'a> Placed<'a> {
             }
         }
         for &(pos, _) in &self.mismatches {
-            *diffs.entry(panel.col(signed(pos))).or_default() += 1;
+            for c in panel.span(signed(pos), signed(pos)) {
+                *diffs.entry(c).or_default() += 1;
+            }
         }
         bases
             .into_iter()
@@ -432,6 +451,30 @@ mod tests {
         assert_eq!(ps[1].x1, 89);
         let ratio = ps[0].bases_per_col() / ps[1].bases_per_col();
         assert!((0.8..1.25).contains(&ratio), "{ratio}");
+    }
+
+    fn panel(bases: i64, cols: usize) -> Panel {
+        Panel {
+            contig: "chr1".to_string(),
+            lo: 100,
+            hi: 99 + bases,
+            x0: 10,
+            x1: 9 + cols,
+        }
+    }
+
+    #[test]
+    fn bases_wider_than_a_column_cover_every_column() {
+        let p = panel(80, 92);
+        let covered: Vec<usize> = (p.lo..=p.hi).flat_map(|r| p.span(r, r)).collect();
+        assert_eq!(covered, (p.x0..=p.x1).collect::<Vec<_>>());
+        assert_eq!(p.span(100, 149), 10..=66);
+    }
+
+    #[test]
+    fn bases_narrower_than_a_column_keep_one_column_each() {
+        let p = panel(200, 92);
+        assert!((p.lo..=p.hi).all(|r| p.span(r, r) == (p.col(r)..=p.col(r))));
     }
 
     #[test]

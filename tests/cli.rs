@@ -72,6 +72,13 @@ fn draws_each_fixture(#[case] name: &str) {
 }
 
 #[test]
+fn a_panel_wider_than_its_region_has_no_holes() {
+    let path = data("broken-pair.sam");
+    let out = draw(&["--width", "120", "--color", "never", path.to_str().unwrap()]);
+    golden("broken-pair-wide", &out);
+}
+
+#[test]
 fn draws_every_tag_on_request() {
     let path = data("pair-overlap.sam");
     let out = draw(&[

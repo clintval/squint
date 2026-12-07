@@ -301,7 +301,7 @@ impl<'a> Parts<'a> {
                         .segments
                         .iter()
                         .filter(|s| matches!(s.op, Op::Match | Op::Deletion))
-                        .flat_map(|s| panel.col(s.r0)..=panel.col(s.r1))
+                        .flat_map(|s| panel.span(s.r0, s.r1))
                         .collect();
                     for c in columns {
                         *depth.entry(c).or_default() += 1;

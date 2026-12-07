@@ -468,7 +468,7 @@ fn overlap(cv: &mut Canvas, t: &Template, panels: &[Panel], color: Color) {
         return;
     };
     let y = cv.row();
-    let (c0, c1) = (p.col(signed(lo)), p.col(signed(hi)));
+    let (c0, c1) = p.span(signed(lo), signed(hi)).into_inner();
     let bracket = format!("╭{}╮", "─".repeat(c1.saturating_sub(c0 + 1)));
     cv.put(y, c0, &bracket, fg(color));
     let x = cv.put(
@@ -612,7 +612,7 @@ fn lanes(
                     .iter()
                     .find(|p| p.contains(&ph.contig, signed(ph.pos)))
                 {
-                    let (c0, c1) = (panel.col(signed(ph.pos)), panel.col(signed(ph.end())));
+                    let (c0, c1) = panel.span(signed(ph.pos), signed(ph.end())).into_inner();
                     let ghost = dim(fg(color));
                     cv.put(y, c0, &"┄".repeat(c1 - c0 + 1), ghost);
                     let (tip, arrow) = if ph.reverse { (c0, "◁") } else { (c1, "▷") };
@@ -733,7 +733,7 @@ pub(crate) fn glyphs(p: &Placed, panel: &Panel, color: Color) -> Cells {
         true
     };
     for s in &p.segments {
-        let (c0, c1) = (panel.col(s.r0), panel.col(s.r1));
+        let (c0, c1) = panel.span(s.r0, s.r1).into_inner();
         let small = dense && s.len < big;
         for c in c0..=c1 {
             match s.op {
@@ -805,7 +805,7 @@ pub(crate) fn glyphs(p: &Placed, panel: &Panel, color: Color) -> Cells {
         .segments
         .iter()
         .filter(|s| matches!(s.op, Op::Match | Op::Deletion))
-        .flat_map(|s| [panel.col(s.r0), panel.col(s.r1)])
+        .flat_map(|s| <[usize; 2]>::from(panel.span(s.r0, s.r1).into_inner()))
         .filter(|c| (panel.x0..=panel.x1).contains(c));
     let tip = if record.is_reverse() {
         aligned.min()

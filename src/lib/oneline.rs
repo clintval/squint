@@ -124,14 +124,14 @@ pub fn line(t: &Template, opts: &Options) -> Canvas {
             for s in segments(r) {
                 match s.op {
                     Op::Match | Op::Deletion => {
-                        for c in p.col(s.r0)..=p.col(s.r1) {
+                        for c in p.span(s.r0, s.r1) {
                             target.entry(c).or_default().insert(r.mate());
                         }
                     }
                     Op::Skip => {
-                        skipped.extend(p.col(s.r0)..=p.col(s.r1));
+                        skipped.extend(p.span(s.r0, s.r1));
                         let glyph = if r.mate() == Mate::R2 { "▁" } else { "▔" };
-                        for c in p.col(s.r0)..=p.col(s.r1) {
+                        for c in p.span(s.r0, s.r1) {
                             cv.put(y, c, glyph, dim(fg(color)));
                         }
                     }
@@ -145,7 +145,7 @@ pub fn line(t: &Template, opts: &Options) -> Canvas {
                     i64::try_from(ph.pos).unwrap_or(0),
                     i64::try_from(ph.end()).unwrap_or(0),
                 );
-                for c in p.col(lo)..=p.col(hi) {
+                for c in p.span(lo, hi) {
                     faint_cells.entry(c).or_default().insert(ph.mate);
                 }
             }
