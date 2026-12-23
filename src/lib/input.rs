@@ -7,10 +7,13 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read};
 use std::path::Path;
+use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, sync_channel};
 use std::thread;
 
 use anyhow::{Context, Result, bail};
+use noodles::core::region::Interval;
+use noodles::fasta::repository::{Adapter, Sequence, adapters::IndexedReader};
 use noodles::sam::alignment::io::Write as _;
 use noodles::{bam, cram, fasta, sam};
 
@@ -197,6 +200,33 @@ fn open_bam(reader: BufReader<Box<dyn Read + Send>>) -> Result<Input> {
     })
 }
 
+/// A FASTA that keeps each contig read whole, which every slice of name-grouped reads needs again.
+struct KeepWhole<A> {
+    fasta: A,
+    contigs: Mutex<HashMap<Vec<u8>, Sequence>>,
+}
+
+impl<A: Adapter> Adapter for KeepWhole<A> {
+    fn get(&self, name: &[u8]) -> io::Result<Option<Sequence>> {
+        let mut contigs = self
+            .contigs
+            .lock()
+            .map_err(|e| io::Error::other(e.to_string()))?;
+        if let Some(contig) = contigs.get(name) {
+            return Ok(Some(contig.clone()));
+        }
+        let contig = self.fasta.get(name)?;
+        if let Some(contig) = &contig {
+            contigs.insert(name.to_vec(), contig.clone());
+        }
+        Ok(contig)
+    }
+
+    fn get_interval(&self, name: &[u8], interval: Interval) -> io::Result<Option<Sequence>> {
+        self.fasta.get_interval(name, interval)
+    }
+}
+
 /// The reference sequences a CRAM is decoded against, from an indexed FASTA.
 pub fn repository(reference: Option<&Path>) -> Result<fasta::Repository> {
     Ok(match reference {
@@ -204,7 +234,10 @@ pub fn repository(reference: Option<&Path>) -> Result<fasta::Repository> {
             let fasta = fasta::io::indexed_reader::Builder::default()
                 .build_from_path(path)
                 .with_context(|| format!("could not open the indexed FASTA {}", path.display()))?;
-            fasta::Repository::new(fasta::repository::adapters::IndexedReader::new(fasta))
+            fasta::Repository::new(KeepWhole {
+                fasta: IndexedReader::new(fasta),
+                contigs: Mutex::default(),
+            })
         }
         None => fasta::Repository::default(),
     })
@@ -262,7 +295,31 @@ pub fn header_text(header: &sam::Header) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use super::*;
+
+    #[derive(Default)]
+    struct Counted(AtomicUsize);
+
+    impl Adapter for Counted {
+        fn get(&self, _name: &[u8]) -> io::Result<Option<Sequence>> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            Ok(Some(Sequence::from(&b"ACGT"[..])))
+        }
+    }
+
+    #[test]
+    fn a_contig_read_whole_is_read_once() {
+        let fasta = KeepWhole {
+            fasta: Counted::default(),
+            contigs: Mutex::default(),
+        };
+        for name in [b"chr1", b"chr2", b"chr1"] {
+            assert_eq!(fasta.get(name).unwrap().unwrap().as_ref(), b"ACGT");
+        }
+        assert_eq!(fasta.fasta.0.into_inner(), 2);
+    }
 
     #[test]
     fn program_names_come_from_id_and_pn() {

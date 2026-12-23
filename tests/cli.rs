@@ -764,6 +764,15 @@ fn crams_are_read_whole_and_by_region_with_a_reference() {
 }
 
 #[test]
+fn a_cram_without_the_reference_it_needs_is_an_error() {
+    squint()
+        .arg(indexed("reads.cram"))
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("pass --reference"));
+}
+
+#[test]
 fn regions_need_an_indexed_file() {
     squint()
         .args(["-", "chrM:1-10"])
