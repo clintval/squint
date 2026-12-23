@@ -42,8 +42,8 @@ clap_complete = "4"
 env_logger = "0.11"
 log = "0.4"
 mimalloc = "0.1"
-noodles = { version = "0.120", features = ["bam", "bgzf", "core", "cram", "csi", "fasta", "sam"] }
-noodles-bgzf = { version = "0.53", features = ["libdeflate"] }
+noodles = { version = "0.122", features = ["bam", "bgzf", "core", "cram", "csi", "fasta", "sam"] }
+noodles-bgzf = { version = "0.55", features = ["libdeflate"] }
 ratatui-core = "0.1"
 resvg = { version = "0.50.0", default-features = false }
 serde_json = { version = "1", features = ["preserve_order"] }
